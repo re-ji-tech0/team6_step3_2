@@ -1,0 +1,28 @@
+# PRレビュー規定 §3-1・§3-4 のパスに当たる変更があれば needs-human を付ける（actions/labeler）。
+# 対象の正本は 00_ルール/04_PRレビュー規定.md。規定を変えたらここも合わせる。
+needs-human:
+  - changed-files:
+      - any-glob-to-any-file:
+          # §3-1 5文書（02_プロジェクト/<案件>/ の要求定義・要件定義・基本設計・詳細設計・4 つのテスト仕様）
+          - '02_プロジェクト/*/10_要求定義/要求定義書.md'
+          - '02_プロジェクト/*/20_要件定義/要件定義書.md'
+          - '02_プロジェクト/*/30_基本設計/基本設計書.md'
+          - '02_プロジェクト/*/40_詳細設計/詳細設計書.md'
+          - '02_プロジェクト/*/[5-8]0_*テスト/テスト仕様書.md'
+          - '02_プロジェクト/*/00_管理/テスト計画.md'
+          # §3-4 ルールそのもの
+          - 'CLAUDE.md'
+          - '.claude/agents/**'
+          - '00_ルール/**'
+          - '.github/ISSUE_TEMPLATE/**'
+          - '.github/pull_request_template.md'
+          - '.github/labeler.yml'
+          # §3-4 レビューや要約の動き方を決める指示文（ルーチンは main のこれらを毎回読む）
+          - 'scripts/scheduled/**'
+          - '01_ナレッジ/weekly-digest-prompt.md'
+  # 上と別の条件（トップの項目は OR）。§3-4 .github/workflows/ の変更。ただし dashboard-*.yml だけは例外
+  # （その中身の権限は pr-mechanical-checks.yml の dashboard-workflow-guard が別に調べる）
+  - changed-files:
+      - all-globs-to-any-file:
+          - '.github/workflows/**'
+          - '!.github/workflows/dashboard-*.yml'

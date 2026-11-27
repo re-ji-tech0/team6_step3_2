@@ -1,0 +1,35 @@
+.env
+.env.*
+!.env.example
+node_modules/
+.next/
+venv/
+.venv/
+__pycache__/
+.pytest_cache/
+*.pyc
+.DS_Store
+out/
+*.tsbuildinfo
+
+# munder のハーネス設定（台帳・roster・セッション）。チームリポ直下に作る
+.munder/
+
+# ナレッジ自動収集の生ログ（秘匿情報を含みうる。要約済みだけコミットする）
+01_ナレッジ/_inbox/
+
+# 検証の生データ（実データ・コミット禁止）
+02_プロジェクト/*/*/raw/
+
+# Munder Difflin アプリが書き出す実行時ファイル（コミットしない）
+hive/
+roster.json
+roster.json.*.bak
+roster-backups/
+
+# 作業用の一時置き場（SessionStart で作る）
+.work/
+
+# Daasa Muffin の作業フォルダと設定（記憶・画像・会話の記録・担当の作業フォルダ。公開リポジトリに載せない）
+.command-center/
+command-center.json

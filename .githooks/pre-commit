@@ -1,0 +1,37 @@
+#!/bin/sh
+# 秘密情報がコミットに入るのを止める（事故防止・層2）。
+# 有効化: git config core.hooksPath .githooks
+
+files=$(git diff --cached --name-only --diff-filter=ACM)
+[ -z "$files" ] && exit 0
+
+# 1) .env 系ファイルそのもの（.env.example は除く）
+bad=$(echo "$files" | grep -E '(^|/)\.env(\..*)?$' | grep -v '\.env\.example$')
+if [ -n "$bad" ]; then
+  echo "[pre-commit] .env ファイルはコミットできません:"
+  echo "$bad"
+  echo "  → git restore --staged <ファイル> で外してください"
+  exit 1
+fi
+
+# 2) キーらしき文字列（Supabase の JWT、OpenAI/Anthropic 形式、Postgres 接続文字列、Azure の接続文字列、DB のパスワード）
+pattern='eyJ[A-Za-z0-9_-]{20,}\.[A-Za-z0-9_-]{20,}|sk-[A-Za-z0-9_-]{20,}|sk-ant-[A-Za-z0-9_-]{20,}|postgres(ql)?://[^ ]+:[^ ]+@|AccountKe[y]=[A-Za-z0-9+/=]{8,}|(Passwor[d]|Pw[d])=[^ ;<>$"{}]+|GIFTIA_DB_PASSWOR[D]="?[^ "<$]'
+hit=$(git diff --cached -U0 -- $files | grep -E '^\+' | grep -Ev '^\+\+\+' | grep -E "$pattern")
+if [ -n "$hit" ]; then
+  echo "[pre-commit] API キーや接続文字列らしき行が含まれています:"
+  echo "$hit" | cut -c1-120
+  echo "  → 値を消して、手元の .env か、本番の Azure のアプリ設定に移してください"
+  exit 1
+fi
+# 3) 基本設計書の表に M-/SP- の行が増えたのに、図・モックを一緒に更新していないときの警告（止めない）
+staged=$(git -c core.quotepath=false diff --cached --name-only)
+for spec in $(echo "$staged" | grep -E '^02_プロジェクト/[^/]+/30_基本設計/基本設計書\.md$'); do
+  proj=${spec%/30_基本設計/基本設計書.md}
+  added=$(git -c core.quotepath=false diff --cached -U0 -- "$spec" | grep -E '^\+\| *(M|SP)-[0-9]')
+  [ -z "$added" ] && continue
+  if ! echo "$staged" | grep -q -e "^$proj/30_基本設計/mock/" -e "^docs/mock/"; then
+    echo "[pre-commit] 基本設計の行が増えました。図・モック（$proj/30_基本設計/mock/）の更新が要らないか確かめてください（00_ルール/01_開発フロー.md）"
+    break
+  fi
+done
+exit 0

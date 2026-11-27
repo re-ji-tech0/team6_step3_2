@@ -2979,6 +2979,7 @@ AI がエラーを<strong>意味で束ね</strong>、原因・直し方まで記
 </table>
 <h2>main の保護（ルールセット <code>main-protection</code>）</h2>
 <ul>
+<li>無料プランの <code>private</code> リポジトリでは入れられない（GitHub が「Upgrade to GitHub Pro」と返す）。その場合は、書き込み権限を持つ人を絞って補う（<code>05_キットをGitHubで配る手順.md</code> の 3-2）。</li>
 <li>PR 必須・本人以外の承認1件・新しい push で承認を取り消し・squash マージのみ</li>
 <li><code>main</code> の削除と force push は禁止</li>
 <li>例外: チーム <code>members</code> は PR 経由なら承認なしでマージできる（直接 push は不可）。自分でマージしてよい範囲は PR レビュー規定の 5. に従う</li>
@@ -3661,18 +3662,23 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts\scheduled\register-d
 </tr>
 <tr>
 <td>公開の範囲</td>
-<td><code>public</code>（誰でも見られる）／ <code>private</code>（Organization の中だけ）</td>
-<td>まず <code>private</code> で試し、問題なければ <code>public</code> にする</td>
+<td><code>private</code>（招待した人だけ見られる）／ <code>public</code>（誰でも見られる）</td>
+<td><code>private</code>。招待した人にだけ配る</td>
 </tr>
 <tr>
 <td>置き場所</td>
-<td>Organization の下（個人のアカウントの下には置かない）</td>
-<td>Organization の下</td>
+<td>個人のアカウントの下／Organization の下</td>
+<td>配る人が 1 人で管理するなら個人のアカウント。Organization の下に置くと、Organization の管理者も中を見て権限を変えられる</td>
+</tr>
+<tr>
+<td>有料プランにするか</td>
+<td>無料プランの <code>private</code> では、<code>main</code> の保護（PR 必須・承認・force push 禁止）と Secret scanning が使えない</td>
+<td>無料のまま。招待する人の権限を Read（読むだけ）にして補う（手順 3-2）</td>
 </tr>
 <tr>
 <td>リポジトリ名</td>
 <td>中身が分かる名前。チーム名や案件名を入れない</td>
-<td><code>app-dev-starter-kit</code> のように、用途が分かる英語</td>
+<td><code>ai-dev-starter-kit</code> のように、用途が分かる英語</td>
 </tr>
 <tr>
 <td>保守する人</td>
@@ -3698,27 +3704,46 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts\scheduled\register-d
 <li><strong>キットの点検を回す。</strong> <code>cd scripts &amp;&amp; python -X utf8 -m pytest -q</code> が失敗 0 件であること。<code>python scripts/build-kit-html.py</code> で <code>キット一覧.html</code> を作り直すこと。</li>
 </ol>
 <h2>2. リポジトリを作る</h2>
-<ol>
-<li>GitHub で、Organization の下に新しいリポジトリを作る。
-   - 名前・説明（1 行）・公開範囲を、手順 0 で決めたとおりにする。
-   - README・<code>.gitignore</code>・ライセンスは、<strong>追加しない</strong>（キットの中身にあるので、空で作る）。</li>
-<li>手元にクローンして、キットの中身を一番上にコピーする。
-   <code>bash
-   gh repo clone &lt;Organization&gt;/&lt;リポジトリ名&gt;
-   cp -r &lt;starter-kit のパス&gt;/. &lt;リポジトリ名&gt;/</code></li>
-<li>最初のコミットを <code>main</code> に直接 push する（<strong>直接 push はこの 1 回だけ</strong>）。
-   <code>bash
-   git add .
-   git commit -m "スターターキットの最初の版"
-   git push origin main</code></li>
-</ol>
+<p>キットのフォルダで次を実行すると、git の準備、非公開のリポジトリ作り、最初の push までが 1 回で済みます。<code>&lt;持ち主&gt;</code> は個人のアカウント名か Organization 名です。</p>
+<pre><code class="language-bash">cd &lt;starter-kit のパス&gt;
+git init -b main
+git add .
+git commit -m &quot;スターターキットの最初の版（v0.1.0）&quot;
+gh repo create &lt;持ち主&gt;/&lt;リポジトリ名&gt; --private --description &quot;&lt;1 行の説明&gt;&quot; --source . --remote origin --push
+</code></pre>
+<ul>
+<li><code>--private</code> を必ず付ける。付け忘れると、誰でも見られる状態で作られる。</li>
+<li><code>main</code> への直接 push は、この最初の 1 回だけ。2 回目からは、ブランチを切って PR で入れる。</li>
+<li>作ったら、非公開になっているかを確かめる。<code>"visibility":"PRIVATE"</code> と出れば合っている。
+  <code>bash
+  gh repo view &lt;持ち主&gt;/&lt;リポジトリ名&gt; --json visibility</code></li>
+</ul>
 <h2>3. GitHub の設定を入れる</h2>
-<p><code>03_手順書/01_GitHubリポジトリ設定.md</code> と同じにします。配る側は、次の 4 つが大事です。</p>
 <ol>
-<li><strong><code>main</code> の保護。</strong> PR 必須、本人以外の承認 1 件、force push 禁止。最初の push の<strong>あとに</strong>入れる。</li>
-<li><strong>Secret scanning と push protection を有効にする。</strong> 秘密情報の混入を防ぐ。</li>
-<li><strong>Template repository を有効にする。</strong> Settings → General → 「Template repository」にチェック。使う人が「Use this template」ボタンで、新しいリポジトリを 1 回で作れるようになる。</li>
-<li><strong>Issues を有効にする。</strong> 使う人からの質問・不具合を受ける場所。</li>
+<li><strong>テンプレートにする・使わない機能を切る。</strong> 招待した人が「Use this template」ボタンで、自分のリポジトリを 1 回で作れるようになる。Issues は質問・不具合を受ける場所なので残す。
+   <code>bash
+   gh api -X PATCH repos/&lt;持ち主&gt;/&lt;リポジトリ名&gt; -F is_template=true -F has_wiki=false -F has_projects=false</code></li>
+<li><strong>脆弱性の通知（Dependabot alerts）を有効にする。</strong> 無料でも使える。
+   <code>bash
+   gh api -X PUT repos/&lt;持ち主&gt;/&lt;リポジトリ名&gt;/vulnerability-alerts</code></li>
+<li><strong>ラベルを作る。</strong> <code>needs-human</code>・<code>ai-review:doing</code>・<code>ai-approved</code>・<code>design-change</code>（<code>03_手順書/01_GitHubリポジトリ設定.md</code>）。</li>
+<li><strong><code>main</code> の保護（有料プランのときだけ）。</strong> PR 必須・本人以外の承認 1 件・force push 禁止。最初の push の<strong>あとに</strong>入れる。無料プランの <code>private</code> では「Upgrade to GitHub Pro」と出て入れられないので、手順 3-2 の招待で補う。</li>
+<li><strong>Secret scanning（有料プランのときだけ）。</strong> 無料プランの <code>private</code> では使えない。代わりに、キットの <code>.githooks/pre-commit</code> が手元で秘密情報のコミットを止める（<code>git config core.hooksPath .githooks</code>）。</li>
+</ol>
+<h2>3-2. 人を招待する</h2>
+<p><code>private</code> のリポジトリは、招待した人だけが見られます。</p>
+<ol>
+<li><strong>権限は Read（読むだけ）にする。</strong> <code>main</code> を書き換えられるのが配る人だけになり、<code>main</code> の保護が無い分を補える。
+   <code>bash
+   gh api -X PUT repos/&lt;持ち主&gt;/&lt;リポジトリ名&gt;/collaborators/&lt;招待する人のアカウント名&gt; -f permission=pull</code>
+   招待された人には GitHub からメールが届き、受けると見られるようになる。</li>
+<li><strong>招待するときに伝えること。</strong>
+   - 「Use this template」で作ったリポジトリは、作った人のものになる。公開にするかは作った人が決められるので、<strong>公開にしないでほしい</strong>ことを伝える。
+   - 個人のアカウントのリポジトリでは、招待した人がフォーク（自分用のコピー）を作るのを止められない。フォークは非公開のままで、招待を外すと消える。</li>
+<li><strong>見られる人を確かめる。</strong> 定期的に一覧を見て、要らなくなった人は外す。
+   <code>bash
+   gh api repos/&lt;持ち主&gt;/&lt;リポジトリ名&gt;/collaborators --jq '.[] | .login + " " + .role_name'
+   gh api -X DELETE repos/&lt;持ち主&gt;/&lt;リポジトリ名&gt;/collaborators/&lt;外す人のアカウント名&gt;</code></li>
 </ol>
 <h2>4. README に何を書くか</h2>
 <p>配る相手は、キットを初めて見る人です。上から読んで、30 秒で「自分に要るか」、10 分で「使い始められるか」が分かるように書きます。</p>
@@ -3820,8 +3845,10 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts\scheduled\register-d
 <li>[ ] チーム固有の値（アカウント名・名前・Organization 名・宛先・PC のパス）を置き換えた</li>
 <li>[ ] <code>LICENSE</code> の著作者名を直した</li>
 <li>[ ] テストが失敗 0 件で、<code>キット一覧.html</code> を作り直した</li>
-<li>[ ] 最初の push のあとに <code>main</code> の保護を入れた</li>
+<li>[ ] <code>--private</code> で作り、<code>gh repo view</code> で <code>PRIVATE</code> を確かめた</li>
 <li>[ ] Template repository と Issues を有効にした</li>
+<li>[ ] 有料プランなら <code>main</code> の保護を入れた。無料プランなら、招待する人の権限を Read にした</li>
+<li>[ ] 招待する人に「公開にしないで」と伝えた</li>
 <li>[ ] 別の PC（または別のアカウント）で「Use this template」から作り、<code>README.md</code> の手順を最後まで通した</li>
 <li>[ ] Release（<code>v0.1.0</code> など）と <code>CHANGELOG.md</code> を作った</li>
 </ul></section><section id="p41"><div class="path">04_資料/README.md</div><h1>04_資料</h1>

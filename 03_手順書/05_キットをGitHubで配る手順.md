@@ -9,9 +9,10 @@
 | 決めること | 選び方 | 勧め |
 | --- | --- | --- |
 | 公開してよいか | 外部公開は、着手の前に運営へ相談する決まりです（`CLAUDE.md` の「セキュリティ」）。承認された範囲だけ進めます | 相談の記録（日付・相談先・答え）を残してから進める |
-| 公開の範囲 | `public`（誰でも見られる）／ `private`（Organization の中だけ） | まず `private` で試し、問題なければ `public` にする |
-| 置き場所 | Organization の下（個人のアカウントの下には置かない） | Organization の下 |
-| リポジトリ名 | 中身が分かる名前。チーム名や案件名を入れない | `app-dev-starter-kit` のように、用途が分かる英語 |
+| 公開の範囲 | `private`（招待した人だけ見られる）／ `public`（誰でも見られる） | `private`。招待した人にだけ配る |
+| 置き場所 | 個人のアカウントの下／Organization の下 | 配る人が 1 人で管理するなら個人のアカウント。Organization の下に置くと、Organization の管理者も中を見て権限を変えられる |
+| 有料プランにするか | 無料プランの `private` では、`main` の保護（PR 必須・承認・force push 禁止）と Secret scanning が使えない | 無料のまま。招待する人の権限を Read（読むだけ）にして補う（手順 3-2） |
+| リポジトリ名 | 中身が分かる名前。チーム名や案件名を入れない | `ai-dev-starter-kit` のように、用途が分かる英語 |
 | 保守する人 | 質問と直しを受ける人を 1 人以上決める | `README.md` の「直す人」に書く |
 
 ## 1. 公開前の点検（チーム固有の値を外す）
@@ -34,29 +35,54 @@
 
 ## 2. リポジトリを作る
 
-1. GitHub で、Organization の下に新しいリポジトリを作る。
-   - 名前・説明（1 行）・公開範囲を、手順 0 で決めたとおりにする。
-   - README・`.gitignore`・ライセンスは、**追加しない**（キットの中身にあるので、空で作る）。
-2. 手元にクローンして、キットの中身を一番上にコピーする。
-   ```bash
-   gh repo clone <Organization>/<リポジトリ名>
-   cp -r <starter-kit のパス>/. <リポジトリ名>/
-   ```
-3. 最初のコミットを `main` に直接 push する（**直接 push はこの 1 回だけ**）。
-   ```bash
-   git add .
-   git commit -m "スターターキットの最初の版"
-   git push origin main
-   ```
+キットのフォルダで次を実行すると、git の準備、非公開のリポジトリ作り、最初の push までが 1 回で済みます。`<持ち主>` は個人のアカウント名か Organization 名です。
+
+```bash
+cd <starter-kit のパス>
+git init -b main
+git add .
+git commit -m "スターターキットの最初の版（v0.1.0）"
+gh repo create <持ち主>/<リポジトリ名> --private --description "<1 行の説明>" --source . --remote origin --push
+```
+
+- `--private` を必ず付ける。付け忘れると、誰でも見られる状態で作られる。
+- `main` への直接 push は、この最初の 1 回だけ。2 回目からは、ブランチを切って PR で入れる。
+- 作ったら、非公開になっているかを確かめる。`"visibility":"PRIVATE"` と出れば合っている。
+  ```bash
+  gh repo view <持ち主>/<リポジトリ名> --json visibility
+  ```
 
 ## 3. GitHub の設定を入れる
 
-`03_手順書/01_GitHubリポジトリ設定.md` と同じにします。配る側は、次の 4 つが大事です。
+1. **テンプレートにする・使わない機能を切る。** 招待した人が「Use this template」ボタンで、自分のリポジトリを 1 回で作れるようになる。Issues は質問・不具合を受ける場所なので残す。
+   ```bash
+   gh api -X PATCH repos/<持ち主>/<リポジトリ名> -F is_template=true -F has_wiki=false -F has_projects=false
+   ```
+2. **脆弱性の通知（Dependabot alerts）を有効にする。** 無料でも使える。
+   ```bash
+   gh api -X PUT repos/<持ち主>/<リポジトリ名>/vulnerability-alerts
+   ```
+3. **ラベルを作る。** `needs-human`・`ai-review:doing`・`ai-approved`・`design-change`（`03_手順書/01_GitHubリポジトリ設定.md`）。
+4. **`main` の保護（有料プランのときだけ）。** PR 必須・本人以外の承認 1 件・force push 禁止。最初の push の**あとに**入れる。無料プランの `private` では「Upgrade to GitHub Pro」と出て入れられないので、手順 3-2 の招待で補う。
+5. **Secret scanning（有料プランのときだけ）。** 無料プランの `private` では使えない。代わりに、キットの `.githooks/pre-commit` が手元で秘密情報のコミットを止める（`git config core.hooksPath .githooks`）。
 
-1. **`main` の保護。** PR 必須、本人以外の承認 1 件、force push 禁止。最初の push の**あとに**入れる。
-2. **Secret scanning と push protection を有効にする。** 秘密情報の混入を防ぐ。
-3. **Template repository を有効にする。** Settings → General → 「Template repository」にチェック。使う人が「Use this template」ボタンで、新しいリポジトリを 1 回で作れるようになる。
-4. **Issues を有効にする。** 使う人からの質問・不具合を受ける場所。
+## 3-2. 人を招待する
+
+`private` のリポジトリは、招待した人だけが見られます。
+
+1. **権限は Read（読むだけ）にする。** `main` を書き換えられるのが配る人だけになり、`main` の保護が無い分を補える。
+   ```bash
+   gh api -X PUT repos/<持ち主>/<リポジトリ名>/collaborators/<招待する人のアカウント名> -f permission=pull
+   ```
+   招待された人には GitHub からメールが届き、受けると見られるようになる。
+2. **招待するときに伝えること。**
+   - 「Use this template」で作ったリポジトリは、作った人のものになる。公開にするかは作った人が決められるので、**公開にしないでほしい**ことを伝える。
+   - 個人のアカウントのリポジトリでは、招待した人がフォーク（自分用のコピー）を作るのを止められない。フォークは非公開のままで、招待を外すと消える。
+3. **見られる人を確かめる。** 定期的に一覧を見て、要らなくなった人は外す。
+   ```bash
+   gh api repos/<持ち主>/<リポジトリ名>/collaborators --jq '.[] | .login + " " + .role_name'
+   gh api -X DELETE repos/<持ち主>/<リポジトリ名>/collaborators/<外す人のアカウント名>
+   ```
 
 ## 4. README に何を書くか
 
@@ -102,7 +128,9 @@
 - [ ] チーム固有の値（アカウント名・名前・Organization 名・宛先・PC のパス）を置き換えた
 - [ ] `LICENSE` の著作者名を直した
 - [ ] テストが失敗 0 件で、`キット一覧.html` を作り直した
-- [ ] 最初の push のあとに `main` の保護を入れた
+- [ ] `--private` で作り、`gh repo view` で `PRIVATE` を確かめた
 - [ ] Template repository と Issues を有効にした
+- [ ] 有料プランなら `main` の保護を入れた。無料プランなら、招待する人の権限を Read にした
+- [ ] 招待する人に「公開にしないで」と伝えた
 - [ ] 別の PC（または別のアカウント）で「Use this template」から作り、`README.md` の手順を最後まで通した
 - [ ] Release（`v0.1.0` など）と `CHANGELOG.md` を作った

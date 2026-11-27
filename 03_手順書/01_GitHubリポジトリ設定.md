@@ -9,6 +9,7 @@
 | Interaction limits（共同編集者のみ） | **2027-04-26** | 外部の人が PR・Issue・コメントを出せるようになる | Settings → Moderation options → Interaction limits で「Limit to repository collaborators」を再設定（最長6か月） |
 
 ## main の保護（ルールセット `main-protection`）
+- 無料プランの `private` リポジトリでは入れられない（GitHub が「Upgrade to GitHub Pro」と返す）。その場合は、書き込み権限を持つ人を絞って補う（`05_キットをGitHubで配る手順.md` の 3-2）。
 - PR 必須・本人以外の承認1件・新しい push で承認を取り消し・squash マージのみ
 - `main` の削除と force push は禁止
 - 例外: チーム `members` は PR 経由なら承認なしでマージできる（直接 push は不可）。自分でマージしてよい範囲は PR レビュー規定の 5. に従う

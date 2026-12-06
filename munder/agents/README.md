@@ -12,11 +12,11 @@ Munder Difflin の画面から取り込むと、スタッフ5人（Takahiro・Mi
 ## 入っているもの・いないもの
 | 入っている | 入っていない |
 | --- | --- |
-| 名前、役割の1行、見た目の cast 枠、色、エンジン（claude）、モデル（claude-sonnet-5-5）、得意分野、専用 worktree の有無 | 作業フォルダ、鍵・トークン、PC のパス、メール、記憶、口調 ID（questCast）、`.claude/agents/*.md` の本文 |
+| 名前、役割の1行、見た目の cast 枠、色、エンジン（claude）、モデル（claude-opus-5-5 か claude-sonnet-5-5）、得意分野、専用 worktree の有無 | 作業フォルダ、鍵・トークン、PC のパス、メール、記憶、口調 ID（questCast）、`.claude/agents/*.md` の本文 |
 
 - 秘密・PC パス・メール・記憶がないことは、書き出し時に `*.agent.json` の全項目を目で確認済み。`*.hire.json` は `*.agent.json` の値を移しただけで、`goal`（「CLAUDE.md と `.claude/agents/<名前>.md` に従う」）以外の項目は増やしていません。
 - 口調と人格の詳細は、作業フォルダを**このリポジトリのクローン**にすれば、`CLAUDE.md` と `.claude/agents/<名前>.md` から読まれます（Claude Code の通常動作。取り込み後の実機確認は未実施）。
-- 対応する cast 枠・口癖は `munder/cast-mapping.md`。モデルの指定は `CLAUDE.md` の表（Rijicho=Opus、他5人=Sonnet）と同じ。
+- 対応する cast 枠・口癖は `munder/cast-mapping.md`。モデルの指定は `CLAUDE.md` の表（Rijicho・Takahiro・Kurosu=Opus、他3人=Sonnet）と同じ。
 
 ## 取り込み手順（アプリ 0.5.7。アプリ内の画面文言から。実機では未検証）
 手順3だけ版で違います。他は同じです。

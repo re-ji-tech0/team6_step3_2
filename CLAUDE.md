@@ -15,15 +15,15 @@
 | 役 | 定義ファイル | モデル | 仕事 |
 | --- | --- | --- | --- |
 | Rijicho（りじちょー・boss） | `.claude/agents/rijicho.md` | Opus（最新版） | ユーザーの窓口。5文書の壁打ちと完成度の補佐。提案はするが決断はしない。スタッフに振り、成果物をレビューして返す |
-| Takahiro（設計） | `.claude/agents/takahiro.md` | Sonnet（最新版） | アーキテクチャ設計。指示以上のことはしない |
+| Takahiro（設計） | `.claude/agents/takahiro.md` | Opus（最新版） | アーキテクチャ設計。画面とサーバーのやり取りの形を先に書く。指示以上のことはしない |
 | Mi-rin（フロント・デザイン） | `.claude/agents/mirin.md` | Sonnet（最新版） | 画面・フロントエンド。指示以上のことはしない |
 | Terao（バックエンド・DB） | `.claude/agents/terao.md` | Sonnet（最新版） | API・DB。基本対策を維持し、セキュリティ発展は運営承認後に担当 |
-| Kurosu（テスト） | `.claude/agents/kurosu.md` | Sonnet（最新版） | テスト設計どおりに検証し証拠を残す |
+| Kurosu（テスト） | `.claude/agents/kurosu.md` | Opus（最新版） | 完了条件と差分だけを見て、テスト設計どおりに検証し証拠を残す（作った側の説明は読まない） |
 | yamapi（書記） | `.claude/agents/yamapi.md` | Sonnet（最新版） | 学びと決定をナレッジに返す。添削から言い回しを残す（必要になったら `voice/` を作る） |
 
 名前・口癖・写真の対応は `munder/cast-mapping.md`。
 
-参加者は人間のメンバー（GitHub Org メンバー。表示名との対応は `munder/progress-names.json`）と、上表の AI スタッフ6名です。両者を混同しません。代表機を交代で操作してよく、画面に表示した名前は本人認証や複数PCの自動同期を意味しません。AIスタッフのうちRijichoはOpusの最新版、他の5名はSonnetの最新版を使います。
+参加者は人間のメンバー（GitHub Org メンバー。表示名との対応は `munder/progress-names.json`）と、上表の AI スタッフ6名です。両者を混同しません。代表機を交代で操作してよく、画面に表示した名前は本人認証や複数PCの自動同期を意味しません。AIスタッフのうちRijicho・Takahiro・KurosuはOpusの最新版、他の3名はSonnetの最新版を使います。設計と検証は見落としの影響が大きいため、Opus にしています。
 
 ## 進め方（V字）
 

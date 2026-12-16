@@ -2,7 +2,7 @@
 """開発ハブ（out/hub/index.html と setup.html）を作って、ブラウザで開く。標準ライブラリだけで動く。
 
 GitHub の Issue・マイルストーン・PR を gh（GitHub CLI）で読み、1 枚の HTML に書き込む。
-手元の PC で見るためのもので、外部には公開しない（out/ はコミットしない）。
+公開版は .github/workflows/publish-hub.yml が作り、GitHub Pages に出す。手元で作った out/ はコミットしない。
 
 数え方:
   - 完了 = 閉じた Issue。「not planned（やらない）」で閉じたものは、全体の数からも除く。PR は数えない
@@ -16,6 +16,7 @@ GitHub の Issue・マイルストーン・PR を gh（GitHub CLI）で読み、
   python scripts/build-hub.py              作って開く（先に gh auth login）
   python scripts/build-hub.py --no-open    作るだけ
   python scripts/build-hub.py --sample     見本データで作る（見た目の確認用）
+  python scripts/build-hub.py --public     公開版の文言で作る（GitHub Actions が使う）
 """
 import argparse
 import datetime as dt
@@ -108,8 +109,17 @@ def fetch(repo):
         "issues": gh_list(f"{base}/issues?state=all&per_page=100"),
         "milestones": gh_list(f"{base}/milestones?state=all&per_page=100"),
         "pulls": gh_list(f"{base}/pulls?state=open&per_page=100"),
-        "members": [m["login"] for m in gh_list(f"{base}/collaborators?per_page=100")],
+        "members": members(base),
     }
+
+
+def members(base):
+    """参加者の一覧。権限の都合で読めなくても、表示名の表にある人は出せるので止めない。"""
+    try:
+        return [m["login"] for m in gh_list(f"{base}/collaborators?per_page=100")]
+    except HubError:
+        print("参加者の一覧は読めませんでした。munder/progress-names.json の人だけを出します。", file=sys.stderr)
+        return []
 
 
 def load_names(path=NAMES):
@@ -320,7 +330,7 @@ def render_setup(template, repo):
     })
 
 
-def render(template, model, repo, updated, projects=(), built=False, notice=""):
+def render(template, model, repo, updated, projects=(), built=False, notice="", public=False):
     m = model
     blob = f"https://github.com/{repo}/blob/main/"
     if not any(s["url"] for s in m["stages"]):
@@ -332,6 +342,8 @@ def render(template, model, repo, updated, projects=(), built=False, notice=""):
         "STAGES": "".join(map(stage_html, m["stages"])), "GUIDE": e(guide), "STORY": story_html(m),
         "BOOK": book_html(m), "URGENT": urgent_html(m), "REVIEWS": reviews_html(m), "PEOPLE": people_html(m),
         "DONE": m["done"], "LEFT": m["total"] - m["done"], "DOCS": docs_html(repo, projects, built),
+        "HOW": ("Issue や PR が動いたときと、毎朝6時に作り直します。" if public
+                else "数字は作った時点のものです。最新にするには <code>python scripts/build-hub.py</code> を実行します。"),
         "UPDATED": e(updated), "REPO": f"https://github.com/{e(repo)}",
         "FLOW": blob + quote("00_ルール/01_開発フロー.md"), "WORK": blob + quote("00_ルール/02_作業ルール.md"),
         "ISSUE": blob + quote("00_ルール/03_Issue作成規定.md"), "PR": blob + quote("00_ルール/04_PRレビュー規定.md"),
@@ -346,6 +358,7 @@ def main():
     ap = argparse.ArgumentParser(description="開発ハブを作って開く")
     ap.add_argument("--out", default=str(ROOT / "out" / "hub"))
     ap.add_argument("--sample", action="store_true", help="見本データで作る")
+    ap.add_argument("--public", action="store_true", help="公開版の文言で作る")
     ap.add_argument("--no-open", action="store_true", help="ブラウザで開かない")
     a = ap.parse_args()
     out = Path(a.out)
@@ -372,7 +385,7 @@ def main():
             print("5文書の HTML は作れませんでした（pip install markdown で直ることがあります）。GitHub へのリンクにします。",
                   file=sys.stderr)
     model = build_model(data, {} if a.sample else load_names(), now.date())
-    page = render(TEMPLATE.read_text(encoding="utf-8"), model, repo, f"{now:%Y年%m月%d日 %H:%M}", projects, built, notice)
+    page = render(TEMPLATE.read_text(encoding="utf-8"), model, repo, f"{now:%Y年%m月%d日 %H:%M}", projects, built, notice, a.public)
     target = out / "index.html"
     target.write_text(page, encoding="utf-8")
     (out / "setup.html").write_text(render_setup(SETUP.read_text(encoding="utf-8"), repo), encoding="utf-8")

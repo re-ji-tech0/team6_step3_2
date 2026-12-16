@@ -32,10 +32,12 @@ section{display:none}section.on{display:block}
 <li><code>CONTRIBUTING.md</code> を読んで、自分の最初の Issue を PM にもらう。</li>
 </ol>
 <h2>開発ハブを開く</h2>
-<p>段階・進捗・レビュー待ち・文書への入口を 1 枚で見るページです。Issue を閉じた割合を「五億円の回収額」に見立てて表示します。次のコマンドで、GitHub の最新の数字を読んで作り、ブラウザで開きます（先に <code>gh auth login</code>）。</p>
+<p><strong>https://re-ji-tech0.github.io/team6_step3_2/</strong></p>
+<p>段階・進捗・レビュー待ち・文書への入口を 1 枚で見るページです。Issue を閉じた割合を「五億円の回収額」に見立てて表示します。Issue や PR が動いたときと毎朝 6 時に、<code>.github/workflows/publish-hub.yml</code> が作り直して公開します。見た目を直すときは、次のコマンドで手元に作って確かめます（先に <code>gh auth login</code>）。</p>
 <pre><code class="language-bash">python scripts/build-hub.py
 </code></pre>
-<p>見本の数字で見た目だけ確かめるときは <code>--sample</code> を付けます。手元の PC だけで見るページで、外部には公開しません。外部公開は運営に相談してからにします。</p>
+<p>見本の数字で見た目だけ確かめるときは <code>--sample</code> を付けます。</p>
+<p><strong>このリポジトリとハブは、誰でも見られます。</strong> Issue・PR・文書に、実名・実データ・秘密の値を書かないでください。公開は 2026-12-17 にレージが決めました。</p>
 <h2>フォルダの地図</h2>
 <pre><code class="language-text">&lt;リポジトリ&gt;/
 ├── README.md              このページ（入口）
@@ -1265,6 +1267,14 @@ section{display:none}section.on{display:block}
 <td>◎ 必須</td>
 <td>上の札付けが動かない</td>
 <td>変えない（決まりの変更だけ）</td>
+</tr>
+<tr>
+<td>workflows</td>
+<td><code>publish-hub.yml</code></td>
+<td>開発ハブを作り直して GitHub Pages に公開する。Issue・PR が動いたときと毎朝 6 時に動く。</td>
+<td>△ 任意</td>
+<td>ハブの URL が古い数字のまま止まる</td>
+<td>公開をやめるときは消す</td>
 </tr>
 </tbody>
 </table>

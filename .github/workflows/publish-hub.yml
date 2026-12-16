@@ -1,0 +1,65 @@
+# 開発ハブを作り直して、GitHub Pages に公開する。
+#  - main のファイルと、GitHub の Issue・マイルストーン・PR の一覧だけを読む。シークレットは使わない
+#  - 作れなかったときは公開しない（前に公開したページが残る）
+# 前提: Settings → Pages の Source を「GitHub Actions」にしておく
+name: 開発ハブを公開
+
+on:
+  push:
+    branches: [main]
+  issues:
+    types: [opened, edited, closed, reopened, assigned, unassigned, milestoned, demilestoned, deleted]
+  milestone:
+    types: [created, edited, closed, opened, deleted]
+  # レビュー待ちの PR を載せるため。main のコードで動く。PR のコードは取り出さない（checkout に ref を書かない）
+  pull_request_target:
+    types: [opened, reopened, ready_for_review, converted_to_draft, review_requested, closed]
+  schedule:
+    - cron: "0 21 * * *" # 日本時間の毎朝 6:00
+  workflow_dispatch:
+
+# 公開は 1 本ずつ。途中で止めない
+concurrency:
+  group: publish-hub
+  cancel-in-progress: false
+
+permissions: {}
+
+jobs:
+  build:
+    name: ハブを作る
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      issues: read
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - name: 5文書を HTML にする部品を入れる
+        run: python -m pip install markdown==3.7
+      - name: ハブを作る
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python scripts/build-hub.py --public --no-open --out _site
+      - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+        with:
+          path: _site
+
+  deploy:
+    name: 公開する
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1

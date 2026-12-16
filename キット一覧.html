@@ -31,6 +31,11 @@ section{display:none}section.on{display:block}
 <li><code>02_プロジェクト/&lt;案件名&gt;/</code> を開き、今の段の工程フォルダ（下の地図）の文書を冒頭だけ読む。今の段は <code>00_管理/実装計画.md</code> に書いてあります。</li>
 <li><code>CONTRIBUTING.md</code> を読んで、自分の最初の Issue を PM にもらう。</li>
 </ol>
+<h2>開発ハブを開く</h2>
+<p>段階・進捗・レビュー待ち・文書への入口を 1 枚で見るページです。Issue を閉じた割合を「五億円の回収額」に見立てて表示します。次のコマンドで、GitHub の最新の数字を読んで作り、ブラウザで開きます（先に <code>gh auth login</code>）。</p>
+<pre><code class="language-bash">python scripts/build-hub.py
+</code></pre>
+<p>見本の数字で見た目だけ確かめるときは <code>--sample</code> を付けます。手元の PC だけで見るページで、外部には公開しません。外部公開は運営に相談してからにします。</p>
 <h2>フォルダの地図</h2>
 <pre><code class="language-text">&lt;リポジトリ&gt;/
 ├── README.md              このページ（入口）
@@ -1449,6 +1454,30 @@ section{display:none}section.on{display:block}
 <td>△ 任意</td>
 <td>キット一覧.html を作り直せないだけ</td>
 <td>変えない（決まりの変更だけ）</td>
+</tr>
+<tr>
+<td>（直下）</td>
+<td><code>build-hub.py</code></td>
+<td>開発ハブ（段階・進捗・文書への入口の 1 枚）を GitHub の数字から作り、ブラウザで開く。</td>
+<td>△ 任意</td>
+<td>進み具合を GitHub の画面で直接見ることになるだけ</td>
+<td>段階の名前を変えるときに直す</td>
+</tr>
+<tr>
+<td>hub</td>
+<td><code>template.html</code>・<code>setup.html</code>・<code>sample.json</code></td>
+<td>開発ハブの見た目、着任手続き（Munder Difflin と定期実行の設定）のページ、見本の数字。</td>
+<td>△ 任意</td>
+<td>build-hub.py が動かない</td>
+<td>見た目を変えるときに直す</td>
+</tr>
+<tr>
+<td>tests</td>
+<td><code>test_build_hub.py</code></td>
+<td>build-hub.py の数え方のテスト。</td>
+<td>△ 任意</td>
+<td>数え方を変えたときの確かめができない</td>
+<td>build-hub.py と一緒に直す</td>
 </tr>
 <tr>
 <td>（直下）</td>
@@ -4944,10 +4973,10 @@ gh repo create &lt;持ち主&gt;/&lt;リポジトリ名&gt; --private --descript
 5. <strong>作業フォルダに、自分のクローン（<code>&lt;リポジトリ名&gt;</code>）を選ぶ</strong>。ファイルには入っていないので必ず自分で選ぶ。間違えたら自分で直そうとせず、PM に連絡する。
 6. <strong>Add agent</strong>（Classic は <strong>spawn</strong>）を押す。押すまで何も始まらない。
 7. 残りの4人も同じ手順で繰り返す。
-8. 口調（questCast）は取り込みでは入らない。<code>docs/setup.html</code> の手順(d)に従って、人ごとに <code>munder/cast-mapping.md</code> の slug を選ぶ。</p>
+8. 口調（questCast）は取り込みでは入らない。開発ハブの「着任手続き」（<code>scripts/hub/setup.html</code>）の 3 に従って、人ごとに <code>munder/cast-mapping.md</code> の slug を選ぶ。</p>
 <h2>未確認</h2>
 <ul>
-<li>無料版（Classic）の <strong>import hire…</strong> で <code>*.hire.json</code> が実際に取り込めるか（アプリ内の説明は「.json の hire から、フォームを埋める。spawn を押すまで何も始まらない」。5ファイルはアプリの検証関数を通した。画面での取り込みは確認待ち）。取り込めない場合は <code>docs/setup.html</code> の手順(d)のとおり画面で1人ずつ作る。</li>
+<li>無料版（Classic）の <strong>import hire…</strong> で <code>*.hire.json</code> が実際に取り込めるか（アプリ内の説明は「.json の hire から、フォームを埋める。spawn を押すまで何も始まらない」。5ファイルはアプリの検証関数を通した。画面での取り込みは確認待ち）。取り込めない場合は、開発ハブの「着任手続き」（<code>scripts/hub/setup.html</code>）の 3 のとおり画面で1人ずつ作る。</li>
 <li>Pro の <strong>From a file</strong>（<code>*.agent.json</code>）も実機では未検証。</li>
 <li>Windows と Mac で手順が変わるか（ファイル選択ダイアログの見た目以外に差があるか）。Windows 版の起動自体が未確認。</li>
 <li>取り込み後の作業フォルダの欄の見た目、questCast を選ぶ画面の場所（0.5.7）。</li>

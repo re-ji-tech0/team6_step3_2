@@ -29,10 +29,10 @@ Munder Difflin の画面から取り込むと、スタッフ5人（Takahiro・Mi
 5. **作業フォルダに、自分のクローン（`<リポジトリ名>`）を選ぶ**。ファイルには入っていないので必ず自分で選ぶ。間違えたら自分で直そうとせず、PM に連絡する。
 6. **Add agent**（Classic は **spawn**）を押す。押すまで何も始まらない。
 7. 残りの4人も同じ手順で繰り返す。
-8. 口調（questCast）は取り込みでは入らない。`docs/setup.html` の手順(d)に従って、人ごとに `munder/cast-mapping.md` の slug を選ぶ。
+8. 口調（questCast）は取り込みでは入らない。開発ハブの「着任手続き」（`scripts/hub/setup.html`）の 3 に従って、人ごとに `munder/cast-mapping.md` の slug を選ぶ。
 
 ## 未確認
-- 無料版（Classic）の **import hire…** で `*.hire.json` が実際に取り込めるか（アプリ内の説明は「.json の hire から、フォームを埋める。spawn を押すまで何も始まらない」。5ファイルはアプリの検証関数を通した。画面での取り込みは確認待ち）。取り込めない場合は `docs/setup.html` の手順(d)のとおり画面で1人ずつ作る。
+- 無料版（Classic）の **import hire…** で `*.hire.json` が実際に取り込めるか（アプリ内の説明は「.json の hire から、フォームを埋める。spawn を押すまで何も始まらない」。5ファイルはアプリの検証関数を通した。画面での取り込みは確認待ち）。取り込めない場合は、開発ハブの「着任手続き」（`scripts/hub/setup.html`）の 3 のとおり画面で1人ずつ作る。
 - Pro の **From a file**（`*.agent.json`）も実機では未検証。
 - Windows と Mac で手順が変わるか（ファイル選択ダイアログの見た目以外に差があるか）。Windows 版の起動自体が未確認。
 - 取り込み後の作業フォルダの欄の見た目、questCast を選ぶ画面の場所（0.5.7）。

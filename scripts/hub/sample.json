@@ -1,0 +1,286 @@
+{
+ "repo": "example/sample",
+ "now": "2027-01-20T01:00:00Z",
+ "members": [
+  "レージ",
+  "こみー",
+  "ひろ"
+ ],
+ "milestones": [
+  {
+   "number": 1,
+   "title": "1 要求・要件",
+   "state": "closed",
+   "due_on": "2027-01-08T08:00:00Z",
+   "closed_at": "2027-01-08T09:00:00Z",
+   "html_url": "https://github.com/example/sample/milestone/1"
+  },
+  {
+   "number": 2,
+   "title": "2 設計",
+   "state": "closed",
+   "due_on": "2027-01-15T08:00:00Z",
+   "closed_at": "2027-01-15T09:00:00Z",
+   "html_url": "https://github.com/example/sample/milestone/2"
+  },
+  {
+   "number": 3,
+   "title": "3 実装とテスト",
+   "state": "open",
+   "due_on": "2027-01-21T08:00:00Z",
+   "closed_at": null,
+   "html_url": "https://github.com/example/sample/milestone/3"
+  },
+  {
+   "number": 4,
+   "title": "4 評価・受入",
+   "state": "open",
+   "due_on": "2027-01-28T08:00:00Z",
+   "closed_at": null,
+   "html_url": "https://github.com/example/sample/milestone/4"
+  },
+  {
+   "number": 5,
+   "title": "5 発表",
+   "state": "open",
+   "due_on": "2027-01-31T08:00:00Z",
+   "closed_at": null,
+   "html_url": "https://github.com/example/sample/milestone/5"
+  }
+ ],
+ "issues": [
+  {
+   "number": 1,
+   "title": "中心の問いを1文で決める",
+   "state": "closed",
+   "html_url": "https://github.com/example/sample/issues/1",
+   "assignees": [
+    {
+     "login": "レージ"
+    }
+   ],
+   "milestone": {
+    "number": 1,
+    "due_on": "2027-01-08T08:00:00Z"
+   },
+   "created_at": "2027-01-04T01:00:00Z",
+   "closed_at": "2027-01-06T03:00:00Z"
+  },
+  {
+   "number": 2,
+   "title": "受入基準を測れる形にする",
+   "state": "closed",
+   "html_url": "https://github.com/example/sample/issues/2",
+   "assignees": [
+    {
+     "login": "こみー"
+    }
+   ],
+   "milestone": {
+    "number": 1,
+    "due_on": "2027-01-08T08:00:00Z"
+   },
+   "created_at": "2027-01-04T01:00:00Z",
+   "closed_at": "2027-01-07T03:00:00Z"
+  },
+  {
+   "number": 3,
+   "title": "API の使える人を表にする",
+   "state": "closed",
+   "html_url": "https://github.com/example/sample/issues/3",
+   "assignees": [
+    {
+     "login": "ひろ"
+    }
+   ],
+   "milestone": {
+    "number": 2,
+    "due_on": "2027-01-15T08:00:00Z"
+   },
+   "created_at": "2027-01-08T01:00:00Z",
+   "closed_at": "2027-01-13T03:00:00Z"
+  },
+  {
+   "number": 4,
+   "title": "画面モックを3人で確認する",
+   "state": "closed",
+   "html_url": "https://github.com/example/sample/issues/4",
+   "assignees": [
+    {
+     "login": "レージ"
+    }
+   ],
+   "milestone": {
+    "number": 2,
+    "due_on": "2027-01-15T08:00:00Z"
+   },
+   "created_at": "2027-01-08T01:00:00Z",
+   "closed_at": "2027-01-14T03:00:00Z"
+  },
+  {
+   "number": 5,
+   "title": "ログイン画面を作る",
+   "state": "closed",
+   "html_url": "https://github.com/example/sample/issues/5",
+   "assignees": [
+    {
+     "login": "こみー"
+    }
+   ],
+   "milestone": {
+    "number": 3,
+    "due_on": "2027-01-21T08:00:00Z"
+   },
+   "created_at": "2027-01-09T01:00:00Z",
+   "closed_at": "2027-01-15T03:00:00Z"
+  },
+  {
+   "number": 6,
+   "title": "一覧 API を作る",
+   "state": "closed",
+   "html_url": "https://github.com/example/sample/issues/6",
+   "assignees": [
+    {
+     "login": "ひろ"
+    }
+   ],
+   "milestone": {
+    "number": 3,
+    "due_on": "2027-01-21T08:00:00Z"
+   },
+   "created_at": "2027-01-09T01:00:00Z",
+   "closed_at": "2027-01-16T03:00:00Z"
+  },
+  {
+   "number": 7,
+   "title": "登録の失敗時に理由を表示する",
+   "state": "closed",
+   "html_url": "https://github.com/example/sample/issues/7",
+   "assignees": [
+    {
+     "login": "レージ"
+    }
+   ],
+   "milestone": {
+    "number": 3,
+    "due_on": "2027-01-21T08:00:00Z"
+   },
+   "created_at": "2027-01-09T01:00:00Z",
+   "closed_at": "2027-01-17T03:00:00Z"
+  },
+  {
+   "number": 8,
+   "title": "一覧の並び替えを入れる",
+   "state": "closed",
+   "html_url": "https://github.com/example/sample/issues/8",
+   "assignees": [
+    {
+     "login": "こみー"
+    }
+   ],
+   "milestone": {
+    "number": 3,
+    "due_on": "2027-01-21T08:00:00Z"
+   },
+   "created_at": "2027-01-10T01:00:00Z",
+   "closed_at": "2027-01-18T03:00:00Z"
+  },
+  {
+   "number": 9,
+   "title": "境界の値を単体テストで確かめる",
+   "state": "closed",
+   "html_url": "https://github.com/example/sample/issues/9",
+   "assignees": [
+    {
+     "login": "ひろ"
+    }
+   ],
+   "milestone": {
+    "number": 3,
+    "due_on": "2027-01-21T08:00:00Z"
+   },
+   "created_at": "2027-01-15T01:00:00Z",
+   "closed_at": "2027-01-19T03:00:00Z"
+  },
+  {
+   "number": 10,
+   "title": "通信が切れたときの再試行を入れる",
+   "state": "open",
+   "html_url": "https://github.com/example/sample/issues/10",
+   "assignees": [
+    {
+     "login": "レージ"
+    }
+   ],
+   "milestone": {
+    "number": 3,
+    "due_on": "2027-01-21T08:00:00Z"
+   },
+   "created_at": "2027-01-16T01:00:00Z",
+   "closed_at": null
+  },
+  {
+   "number": 11,
+   "title": "登録と一覧の結合テストを通す",
+   "state": "open",
+   "html_url": "https://github.com/example/sample/issues/11",
+   "assignees": [],
+   "milestone": {
+    "number": 3,
+    "due_on": "2027-01-21T08:00:00Z"
+   },
+   "created_at": "2027-01-12T01:00:00Z",
+   "closed_at": null
+  },
+  {
+   "number": 12,
+   "title": "自己評価の表を作る",
+   "state": "open",
+   "html_url": "https://github.com/example/sample/issues/12",
+   "assignees": [
+    {
+     "login": "こみー"
+    }
+   ],
+   "milestone": {
+    "number": 4,
+    "due_on": "2027-01-28T08:00:00Z"
+   },
+   "created_at": "2027-01-12T01:00:00Z",
+   "closed_at": null
+  },
+  {
+   "number": 13,
+   "title": "発表の台本を書く",
+   "state": "open",
+   "html_url": "https://github.com/example/sample/issues/13",
+   "assignees": [
+    {
+     "login": "ひろ"
+    }
+   ],
+   "milestone": {
+    "number": 5,
+    "due_on": "2027-01-31T08:00:00Z"
+   },
+   "created_at": "2027-01-12T01:00:00Z",
+   "closed_at": null
+  }
+ ],
+ "pulls": [
+  {
+   "number": 21,
+   "title": "通信が切れたときの再試行を入れる",
+   "html_url": "https://github.com/example/sample/pull/21",
+   "draft": false,
+   "user": {
+    "login": "レージ"
+   },
+   "requested_reviewers": [
+    {
+     "login": "こみー"
+    }
+   ]
+  }
+ ]
+}

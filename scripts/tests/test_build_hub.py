@@ -92,6 +92,11 @@ class HubTest(unittest.TestCase):
         self.assertNotIn("{{", text)
         self.assertIn("gh repo clone o/r", text)
 
+    def test_footer_matches_where_it_is_read(self):
+        t = hub.TEMPLATE.read_text(encoding="utf-8")
+        self.assertIn("python scripts/build-hub.py", hub.render(t, model(), "o/r", "今"))
+        self.assertIn("毎朝6時に作り直します", hub.render(t, model(), "o/r", "今", public=True))
+
     def test_sample_renders(self):
         d = json.loads(hub.SAMPLE.read_text(encoding="utf-8"))
         self.assertIn("倍返し達成", page(hub.build_model(d, {}, hub.jst(d["now"]).date())))

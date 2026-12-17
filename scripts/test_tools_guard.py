@@ -132,5 +132,63 @@ class Tools(unittest.TestCase):
         self.assertNotIn("git@", r.stdout)
 
 
+class ProductionGuard(unittest.TestCase):
+    """DS-930 2.3.2 ③: 本番につなぐコマンドを止めるフック（scripts/guard-production.py）。"""
+
+    def run_guard(self, command, words=None, stdin=None):
+        with tempfile.TemporaryDirectory() as proj:
+            if words is not None:
+                os.makedirs(os.path.join(proj, ".claude"))
+                with open(os.path.join(proj, ".claude", "production-hosts.txt"), "w", encoding="utf-8") as f:
+                    f.write(words)
+            data = stdin if stdin is not None else json.dumps({"tool_input": {"command": command}})
+            return sh([PY, os.path.join(D, "guard-production.py")], input=data,
+                      env=base_env(CLAUDE_PROJECT_DIR=proj))
+
+    def test_blocks_listed_host(self):
+        words = "# 説明\nMyApp-Prod.example.com  # 本番\n\n"
+        for c in ("psql -h myapp-prod.example.com -U app", "curl https://MYAPP-PROD.EXAMPLE.COM/health"):
+            r = self.run_guard(c, words)
+            self.assertEqual(r.returncode, 2, c)
+            self.assertIn("本番につなぐコマンド", r.stderr)
+
+    def test_passes_others(self):
+        words = "myapp-prod.example.com\n"
+        for c in ("curl http://localhost:8000/health", "NODE_ENV=production npm run build", "pytest -q"):
+            self.assertEqual(self.run_guard(c, words).returncode, 0, c)
+
+    def test_empty_or_missing_list_passes(self):
+        self.assertEqual(self.run_guard("psql -h anything", None).returncode, 0)
+        self.assertEqual(self.run_guard("psql -h anything", "# 例だけ\n# myapp-prod\n").returncode, 0)
+
+    def test_broken_input_passes(self):
+        self.assertEqual(self.run_guard("", "x\n", stdin="{").returncode, 0)
+
+    def test_hook_registered_and_fail_open(self):
+        cmds = [h["command"] for h in SETTINGS["hooks"]["PreToolUse"][0]["hooks"]]
+        cmd = [c for c in cmds if "guard-production.py" in c]
+        self.assertEqual(len(cmd), 1)
+        with tempfile.TemporaryDirectory() as empty:
+            r = sh([SH, "-c", cmd[0]], env=base_env(CLAUDE_PROJECT_DIR=empty), input="{}")
+            self.assertEqual(r.returncode, 0)
+
+    def test_kit_list_has_no_active_words(self):
+        """キットの一覧は例だけ（# 付き）。配った直後に何かを止めない。"""
+        with open(os.path.join(ROOT, ".claude", "production-hosts.txt"), encoding="utf-8") as f:
+            active = [l for l in f if l.split("#", 1)[0].strip()]
+        self.assertEqual(active, [])
+
+
+class Settings(unittest.TestCase):
+    """DS-930 2.3.2 ①: 確認を省くモードの禁止、認証情報の場所の読取り拒否、会話の記録の保存日数。"""
+
+    def test_bypass_disabled_and_credentials_denied(self):
+        perm = SETTINGS["permissions"]
+        self.assertEqual(perm["disableBypassPermissionsMode"], "disable")
+        for p in ("~/.ssh/**", "~/.aws/**", "./secrets/**"):
+            self.assertIn("Read(%s)" % p, perm["deny"])
+        self.assertEqual(SETTINGS["cleanupPeriodDays"], 90)
+
+
 if __name__ == "__main__":
     unittest.main()

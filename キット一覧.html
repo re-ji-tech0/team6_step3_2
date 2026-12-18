@@ -25,8 +25,11 @@ section{display:none}section.on{display:block}
 <p>最後に確かめた日：2026-11-26　直す人：&lt;名前&gt;</p>
 <h2>新しく入った人が最初の 30 分でやること</h2>
 <ol>
-<li>クローンする：<code>gh repo clone &lt;Organization&gt;/&lt;リポジトリ&gt;</code>（初めての PC では先に <code>gh auth login</code>）</li>
-<li>秘密情報のコミットを止める仕組みを入れる：<code>git config core.hooksPath .githooks</code></li>
+<li>クローンする（自分の PC にコピーする）：ターミナル（VS Code の中のターミナルか PowerShell）で <code>gh repo clone &lt;Organization&gt;/&lt;リポジトリ&gt;</code>。初めての PC では先に <code>gh auth login</code>。</li>
+<li>秘密情報のコミットを止める仕組みを入れる：<code>git config core.hooksPath .githooks</code>
+   - リポジトリに入っている <code>.githooks/pre-commit</code>（フック）を、この PC の git に使わせる設定です。git はクローンしたファイルの中の処理を勝手に動かさないので、クローンのたびに 1 回だけ打ちます。打たないと、フックはあっても動きません。
+   - フックは、コミットする前に、足した行の中身を調べます。<code>.env</code> や API キー・パスワードらしい文字列があれば止めます。<code>.gitignore</code> がファイルの名前だけを見るのに対し、フックは中身を見ます。
+   - 入っているかの確かめ方：<code>git config core.hooksPath</code> で <code>.githooks</code> と出れば有効です。</li>
 <li><code>00_ルール/01_開発フロー.md</code> を読む（10 分）。進め方の正本です。</li>
 <li><code>02_プロジェクト/&lt;案件名&gt;/</code> を開き、今の段の工程フォルダ（下の地図）の文書を冒頭だけ読む。今の段は <code>00_管理/実装計画.md</code> に書いてあります。</li>
 <li><code>CONTRIBUTING.md</code> を読んで、自分の最初の Issue を PM にもらう。</li>
@@ -630,6 +633,7 @@ section{display:none}section.on{display:block}
 <ul>
 <li>マージは squash だけにし、PR の分け方を決めた：1 PR＝1 目的、マージ前の同じ目的の追加はその PR に足す、PR を積まない（<code>00_ルール/02_作業ルール.md</code> §6-2）</li>
 <li><code>03_手順書/01_GitHubリポジトリ設定.md</code> に、squash だけにする設定とブランチの自動削除の場所・確かめ方、手元のブランチの消し方（<code>git branch -D</code> は PR が Merged を確かめてから）を足した</li>
+<li><code>README.md</code> の「最初の 30 分」に、クローンをどこで打つかと、<code>git config core.hooksPath .githooks</code> を打つ理由・フックが調べるもの・入っているかの確かめ方を足した（PR #1 のマージ後に残っていた変更）</li>
 </ul>
 <h2>v0.3.0（2026-12-18）</h2>
 <p>公開を減らす既定（開発用の窓口・状態の窓口・エラーの中身・他人のデータ）を、最初から雛形に入れた版。</p>

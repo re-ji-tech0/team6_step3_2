@@ -498,8 +498,13 @@ section{display:none}section.on{display:block}
 <ul>
 <li><code>main</code> に直接コミット・push しない。作業ブランチを切って PR にする</li>
 <li>ブランチ名は <code>&lt;種類&gt;/issue-&lt;番号&gt;-&lt;英語の短い要点&gt;</code>（例: <code>feat/issue-47-hello</code>）。種類は <code>feat</code>（機能）・<code>fix</code>（修正）・<code>docs</code>（文書）・<code>test</code>（テスト）。Issue がない作業は <code>&lt;種類&gt;/&lt;英語の短い要点&gt;</code>。英語の小文字とハイフンだけにし、日本語・空白・担当者名は入れない</li>
+<li><strong>PR の分け方</strong>：マージは squash だけ（PR 1 つが <code>main</code> のコミット 1 つになる）。PR を増やしすぎないために、次の 3 つを守る
+  1. 1 つの PR は 1 つの目的（1 つの Issue）にする
+  2. まだマージしていない PR と同じ目的の追加・直しは、新しい PR にせず、その PR のブランチに足す（レビューの指摘への直しも同じ）
+  3. 新しい PR は、前の PR がマージされたあと、最新の <code>main</code> から作る。ほかの PR のブランチの上に作らない（PR を積まない。squash では、親をマージしたあと子に同じ変更が二重に出るため）</li>
+<li>ただし、変更が 10 ファイルか 300 行を超えるなら、分けるか、人のレビューを 1 回足す（PR の雛形）。自動で作り直すファイル（<code>キット一覧.html</code>）は数えない</li>
 <li><code>git push --force</code>・<code>git reset --hard</code>・<code>git clean</code>・<code>rm -rf</code>・<code>--no-verify</code> を使わない・提案しない</li>
-<li>AI スタッフが PR を作るときは、本文に必ず「先に入れる PR：#N（なければ なし）」を書く。<code>gh pr create --body</code> ではテンプレートの書式が使われないので、本文に自分で入れる。先に入れる PR は、同じ Issue を参照する開いた PR、この PR が使うファイル・関数を足している PR、設計の PR（設計が先でコードが後）（例: #171 は #165 の後、#177 は #176 の後にマージするので、#171 の本文には「先に入れる PR：#165」、#177 の本文には「先に入れる PR：#176」と書く）</li>
+<li>AI スタッフが PR を作るときは、本文に必ず「先に入れる PR：#N（なければ なし）」を書く（どちらの PR も <code>main</code> から作る。上の「PR を積まない」）。<code>gh pr create --body</code> ではテンプレートの書式が使われないので、本文に自分で入れる。先に入れる PR は、同じ Issue を参照する開いた PR、この PR が使うファイル・関数を足している PR、設計の PR（設計が先でコードが後）（例: #171 は #165 の後、#177 は #176 の後にマージするので、#171 の本文には「先に入れる PR：#165」、#177 の本文には「先に入れる PR：#176」と書く）</li>
 <li>TA（支援者）はコードを直接修正しない。PR コメントと回答まで</li>
 </ul>
 <h2>7. 役割の境界</h2>
@@ -611,6 +616,13 @@ section{display:none}section.on{display:block}
 <li>版は <code>v&lt;大&gt;.&lt;中&gt;.&lt;小&gt;</code> の 3 つの数字です。大＝フォルダの構成など、使う人が直す必要がある変更。中＝文書・規定・手順書の追加。小＝誤字や説明の直し。</li>
 <li>1 つの版に「足した」「変えた」「消した」を 1〜3 行ずつ書きます。使う人が、自分のリポジトリに取り込むかを決められるように、何が変わったかと、どのファイルかを書きます。</li>
 <li>公開した日は、GitHub の Release を作った日に書きます。まだ出していない版は「未公開」と書きます。</li>
+</ul>
+<h2>v0.4.0（未公開）</h2>
+<p>PR の数を増やしすぎず、<code>main</code> の履歴を PR 単位で読めるようにした版。</p>
+<h3>変えた</h3>
+<ul>
+<li>マージは squash だけにし、PR の分け方を決めた：1 PR＝1 目的、マージ前の同じ目的の追加はその PR に足す、PR を積まない（<code>00_ルール/02_作業ルール.md</code> §6-2）</li>
+<li><code>03_手順書/01_GitHubリポジトリ設定.md</code> に、squash だけにする設定とブランチの自動削除の場所・確かめ方、手元のブランチの消し方（<code>git branch -D</code> は PR が Merged を確かめてから）を足した</li>
 </ul>
 <h2>v0.3.0（2026-12-18）</h2>
 <p>公開を減らす既定（開発用の窓口・状態の窓口・エラーの中身・他人のデータ）を、最初から雛形に入れた版。</p>
@@ -3765,7 +3777,9 @@ AI がエラーを<strong>意味で束ね</strong>、原因・直し方まで記
 </ul>
 <h2>その他の設定</h2>
 <ul>
-<li>マージ後に作業ブランチを自動削除</li>
+<li>マージの方法は squash だけ。Settings → General → Pull Requests で「Allow merge commits」と「Allow rebase merging」を外し、「Allow squash merging」の既定の文を「Pull request title and commit details」にする（無料プランの <code>private</code> でも設定できる。ルールセットが入らなくても、ここで squash だけにできる）。確かめ方：<code>gh api repos/&lt;owner&gt;/&lt;repo&gt; -q '.allow_squash_merge,.allow_merge_commit,.allow_rebase_merge'</code> が <code>true false false</code></li>
+<li>マージ後に作業ブランチを自動削除（Settings → General → Pull Requests の「Automatically delete head branches」）。確かめ方：<code>gh api repos/&lt;owner&gt;/&lt;repo&gt; -q .delete_branch_on_merge</code> が <code>true</code></li>
+<li>手元のブランチは自動では消えない。squash で入ったブランチは <code>git branch -d</code> では「マージされていない」と出るので、GitHub で PR が Merged になっているのを確かめてから <code>git branch -D &lt;ブランチ名&gt;</code> で消す。<code>git fetch --prune</code> で、GitHub で消えたブランチの印も消す</li>
 <li>Secret scanning と push protection、Dependabot alerts を有効化</li>
 <li>Actions の <code>GITHUB_TOKEN</code> は読み取りのみ。外部からの PR でワークフローを動かすときは毎回承認が必要</li>
 <li>ラベル: <code>needs-human</code>・<code>ai-review:doing</code>・<code>ai-approved</code>・<code>design-change</code></li>

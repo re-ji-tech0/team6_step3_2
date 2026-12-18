@@ -15,7 +15,9 @@
 - 例外: チーム `members` は PR 経由なら承認なしでマージできる（直接 push は不可）。自分でマージしてよい範囲は PR レビュー規定の 5. に従う
 
 ## その他の設定
-- マージ後に作業ブランチを自動削除
+- マージの方法は squash だけ。Settings → General → Pull Requests で「Allow merge commits」と「Allow rebase merging」を外し、「Allow squash merging」の既定の文を「Pull request title and commit details」にする（無料プランの `private` でも設定できる。ルールセットが入らなくても、ここで squash だけにできる）。確かめ方：`gh api repos/<owner>/<repo> -q '.allow_squash_merge,.allow_merge_commit,.allow_rebase_merge'` が `true false false`
+- マージ後に作業ブランチを自動削除（Settings → General → Pull Requests の「Automatically delete head branches」）。確かめ方：`gh api repos/<owner>/<repo> -q .delete_branch_on_merge` が `true`
+- 手元のブランチは自動では消えない。squash で入ったブランチは `git branch -d` では「マージされていない」と出るので、GitHub で PR が Merged になっているのを確かめてから `git branch -D <ブランチ名>` で消す。`git fetch --prune` で、GitHub で消えたブランチの印も消す
 - Secret scanning と push protection、Dependabot alerts を有効化
 - Actions の `GITHUB_TOKEN` は読み取りのみ。外部からの PR でワークフローを動かすときは毎回承認が必要
 - ラベル: `needs-human`・`ai-review:doing`・`ai-approved`・`design-change`

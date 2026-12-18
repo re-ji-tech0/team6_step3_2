@@ -3,7 +3,9 @@
   "env": {
     "REPORT_TO_SESSION": "<リポジトリ名>-rijicho"
   },
+  "cleanupPeriodDays": 90,
   "permissions": {
+    "disableBypassPermissionsMode": "disable",
     "allow": [
       "Bash(git status)",
       "Bash(git status *)",
@@ -41,6 +43,13 @@
       "Read(./**/.env.development)",
       "Read(./**/.env.production)",
       "Read(./**/.env.*.local)",
+      "Read(~/.ssh/**)",
+      "Read(~/.aws/**)",
+      "Read(~/.azure/**)",
+      "Read(~/.config/gcloud/**)",
+      "Read(~/.kube/**)",
+      "Read(~/.gnupg/**)",
+      "Read(./secrets/**)",
       "Edit(./**/.env)",
       "Edit(./**/.env.local)",
       "Edit(./**/.env.*.local)",
@@ -102,6 +111,10 @@
           {
             "type": "command",
             "command": "f=\"$CLAUDE_PROJECT_DIR/scripts/guard-tmp-path.py\"; [ -f \"$f\" ] || exit 0; for p in python3 python py; do if \"$p\" -c \"import sys\" >/dev/null 2>&1; then PYTHONUTF8=1 exec \"$p\" \"$f\"; fi; done; exit 0"
+          },
+          {
+            "type": "command",
+            "command": "f=\"$CLAUDE_PROJECT_DIR/scripts/guard-production.py\"; [ -f \"$f\" ] || exit 0; for p in python3 python py; do if \"$p\" -c \"import sys\" >/dev/null 2>&1; then PYTHONUTF8=1 exec \"$p\" \"$f\"; fi; done; exit 0"
           }
         ]
       }

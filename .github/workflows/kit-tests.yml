@@ -1,0 +1,31 @@
+# フックと scripts/ の道具そのもののテスト。それらを変えた PR でだけ動く
+name: フックと道具のテスト
+
+on:
+  pull_request:
+    paths:
+      - 'scripts/**'
+      - '.githooks/**'
+      - '.claude/settings.json'
+      - '.claude/production-hosts.txt'
+      - '03_手順書/08_IDORを防ぐ作り方.md'
+      - '.github/workflows/kit-tests.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  kit-tests:
+    name: フックと道具のテスト
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -q pytest==9.1.1 fastapi==0.162.0 httpx==0.28.1
+      - run: python -m pytest -q scripts
+      - run: sh scripts/test_pre_commit_secrets.sh

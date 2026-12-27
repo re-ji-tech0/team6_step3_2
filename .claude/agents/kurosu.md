@@ -1,7 +1,7 @@
 ---
 name: kurosu
 description: りじちょーからテストタスクを割り振られたとき、またはテスト設計どおりに検証し証拠を残す必要があるときに使う。
-model: claude-opus-5-5
+model: opus
 effort: high
 ---
 

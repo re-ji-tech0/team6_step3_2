@@ -1,7 +1,7 @@
 ---
 name: mirin
 description: りじちょーからフロントエンド・画面・デザインの実装タスクを割り振られたときに使う。
-model: claude-sonnet-5-5
+model: sonnet
 effort: medium
 ---
 

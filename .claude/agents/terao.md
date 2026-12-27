@@ -1,7 +1,7 @@
 ---
 name: terao
 description: りじちょーからバックエンド・DB・APIの実装タスクを割り振られたとき、またはログイン・権限・バックアップの設計案を作るときに使う。
-model: claude-sonnet-5-5
+model: sonnet
 effort: medium
 ---
 

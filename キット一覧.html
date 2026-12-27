@@ -633,6 +633,7 @@ section{display:none}section.on{display:block}
 <li>「運営の承認」をやめ、発注元の責任者と PM の承認にした。開発で使う道具は PM だけでよい。ログイン・権限は「任意の発展」から必須に変えた</li>
 <li>手順書 08 の手本を、本人だけから、部署と役割で絞る形に変えた（操作の記録つき）</li>
 <li>セキュリティ点検を、テスト・必須・該当時に分けた。リリース前チェックを、毎回の行と初回だけの行に分けた。PR のチェック欄を 11 個から 5 個に減らした</li>
+<li>モデル：<code>.claude/agents/</code> の指定を別名（<code>opus</code>・<code>sonnet</code>）にし、最新版に自動で切り替わるようにした。版を固定したいときは <code>claude-opus-5-6</code> のような正式な名前を書く。5.6 には Claude Code 2.1.354 以降が要る。<code>munder/agents/</code> は 5.6 に固定し、Takahiro・Kurosu の <code>*.hire.json</code> が Sonnet だった誤りを Opus に直した</li>
 <li>スタッフの定義と <code>CLAUDE.md</code> の重なりを、<code>00_ルール/</code> に寄せた。スタッフは <code>01_開発フロー.md</code> を毎回は読まず、りじちょーも今使う節だけを先に読む。長い決まり（<code>04_PRレビュー規定.md</code> §2・§3）は箇条書きに分けた</li>
 <li>段7の確認を本番から検証環境に、受入を「自己評価→相互レビュー」から発注元の業務の担当者に変えた。モックを誰でも開ける場所に置かない。発注元の資料を AI に読ませる前に、渡す範囲を確かめる</li>
 </ul>
@@ -5997,7 +5998,7 @@ def test_login_required():
 </thead>
 <tbody>
 <tr>
-<td>名前、役割の1行、見た目の cast 枠、色、エンジン（claude）、モデル（claude-opus-5-5 か claude-sonnet-5-5）、得意分野、専用 worktree の有無</td>
+<td>名前、役割の1行、見た目の cast 枠、色、エンジン（claude）、モデル（claude-opus-5-6 か claude-sonnet-5-6）、得意分野、専用 worktree の有無</td>
 <td>作業フォルダ、鍵・トークン、PC のパス、メール、記憶、口調 ID（questCast）、<code>.claude/agents/*.md</code> の本文</td>
 </tr>
 </tbody>
@@ -6005,7 +6006,7 @@ def test_login_required():
 <ul>
 <li>秘密・PC パス・メール・記憶がないことは、書き出し時に <code>*.agent.json</code> の全項目を目で確認済み。<code>*.hire.json</code> は <code>*.agent.json</code> の値を移しただけで、<code>goal</code>（「CLAUDE.md と <code>.claude/agents/&lt;名前&gt;.md</code> に従う」）以外の項目は増やしていません。</li>
 <li>口調と人格の詳細は、作業フォルダを<strong>このリポジトリのクローン</strong>にすれば、<code>CLAUDE.md</code> と <code>.claude/agents/&lt;名前&gt;.md</code> から読まれます（Claude Code の通常動作。取り込み後の実機確認は未実施）。</li>
-<li>対応する cast 枠・口癖は <code>munder/cast-mapping.md</code>。モデルの指定は <code>CLAUDE.md</code> の表（Rijicho・Takahiro・Kurosu=Opus、他3人=Sonnet）と同じ。</li>
+<li>対応する cast 枠・口癖は <code>munder/cast-mapping.md</code>。モデルの指定は <code>CLAUDE.md</code> の表（Rijicho・Takahiro・Kurosu=Opus、他3人=Sonnet）と同じ。<code>.claude/agents/</code> は別名（<code>opus</code>・<code>sonnet</code>）で最新版に自動で切り替わるが、ここは版を固定してある（このアプリで別名が使えるかは未確認）。新しい版が出たら、10 ファイルの <code>model</code> を手で直す。</li>
 </ul>
 <h2>取り込み手順（アプリ 0.5.7。アプリ内の画面文言から。実機では未検証）</h2>
 <p>手順3だけ版で違います。他は同じです。
@@ -6018,10 +6019,10 @@ def test_login_required():
 5. <strong>作業フォルダに、自分のクローン（<code>&lt;リポジトリ名&gt;</code>）を選ぶ</strong>。ファイルには入っていないので必ず自分で選ぶ。間違えたら自分で直そうとせず、PM に連絡する。
 6. <strong>Add agent</strong>（Classic は <strong>spawn</strong>）を押す。押すまで何も始まらない。
 7. 残りの4人も同じ手順で繰り返す。
-8. 口調（questCast）は取り込みでは入らない。<code>docs/setup.html</code> の手順(d)に従って、人ごとに <code>munder/cast-mapping.md</code> の slug を選ぶ。</p>
+8. 口調（questCast）は取り込みでは入らない。画面で、人ごとに <code>munder/cast-mapping.md</code> の slug を選ぶ。</p>
 <h2>未確認</h2>
 <ul>
-<li>無料版（Classic）の <strong>import hire…</strong> で <code>*.hire.json</code> が実際に取り込めるか（アプリ内の説明は「.json の hire から、フォームを埋める。spawn を押すまで何も始まらない」。5ファイルはアプリの検証関数を通した。画面での取り込みは確認待ち）。取り込めない場合は <code>docs/setup.html</code> の手順(d)のとおり画面で1人ずつ作る。</li>
+<li>無料版（Classic）の <strong>import hire…</strong> で <code>*.hire.json</code> が実際に取り込めるか（アプリ内の説明は「.json の hire から、フォームを埋める。spawn を押すまで何も始まらない」。5ファイルはアプリの検証関数を通した。画面での取り込みは確認待ち）。取り込めない場合は、画面で1人ずつ作る。</li>
 <li>Pro の <strong>From a file</strong>（<code>*.agent.json</code>）も実機では未検証。</li>
 <li>Windows と Mac で手順が変わるか（ファイル選択ダイアログの見た目以外に差があるか）。Windows 版の起動自体が未確認。</li>
 <li>取り込み後の作業フォルダの欄の見た目、questCast を選ぶ画面の場所（0.5.7）。</li>

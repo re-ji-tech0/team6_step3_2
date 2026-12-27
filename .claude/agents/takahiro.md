@@ -1,7 +1,7 @@
 ---
 name: takahiro
 description: りじちょーから設計タスクを割り振られたとき、または仕様を構成・データ・処理に落とす必要があるときに使う。
-model: claude-opus-5-5
+model: opus
 effort: high
 ---
 

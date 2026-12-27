@@ -12,11 +12,11 @@ Munder Difflin の画面から取り込むと、スタッフ5人（Takahiro・Mi
 ## 入っているもの・いないもの
 | 入っている | 入っていない |
 | --- | --- |
-| 名前、役割の1行、見た目の cast 枠、色、エンジン（claude）、モデル（claude-opus-5-5 か claude-sonnet-5-5）、得意分野、専用 worktree の有無 | 作業フォルダ、鍵・トークン、PC のパス、メール、記憶、口調 ID（questCast）、`.claude/agents/*.md` の本文 |
+| 名前、役割の1行、見た目の cast 枠、色、エンジン（claude）、モデル（claude-opus-5-6 か claude-sonnet-5-6）、得意分野、専用 worktree の有無 | 作業フォルダ、鍵・トークン、PC のパス、メール、記憶、口調 ID（questCast）、`.claude/agents/*.md` の本文 |
 
 - 秘密・PC パス・メール・記憶がないことは、書き出し時に `*.agent.json` の全項目を目で確認済み。`*.hire.json` は `*.agent.json` の値を移しただけで、`goal`（「CLAUDE.md と `.claude/agents/<名前>.md` に従う」）以外の項目は増やしていません。
 - 口調と人格の詳細は、作業フォルダを**このリポジトリのクローン**にすれば、`CLAUDE.md` と `.claude/agents/<名前>.md` から読まれます（Claude Code の通常動作。取り込み後の実機確認は未実施）。
-- 対応する cast 枠・口癖は `munder/cast-mapping.md`。モデルの指定は `CLAUDE.md` の表（Rijicho・Takahiro・Kurosu=Opus、他3人=Sonnet）と同じ。
+- 対応する cast 枠・口癖は `munder/cast-mapping.md`。モデルの指定は `CLAUDE.md` の表（Rijicho・Takahiro・Kurosu=Opus、他3人=Sonnet）と同じ。`.claude/agents/` は別名（`opus`・`sonnet`）で最新版に自動で切り替わるが、ここは版を固定してある（このアプリで別名が使えるかは未確認）。新しい版が出たら、10 ファイルの `model` を手で直す。
 
 ## 取り込み手順（アプリ 0.5.7。アプリ内の画面文言から。実機では未検証）
 手順3だけ版で違います。他は同じです。
@@ -29,10 +29,10 @@ Munder Difflin の画面から取り込むと、スタッフ5人（Takahiro・Mi
 5. **作業フォルダに、自分のクローン（`<リポジトリ名>`）を選ぶ**。ファイルには入っていないので必ず自分で選ぶ。間違えたら自分で直そうとせず、PM に連絡する。
 6. **Add agent**（Classic は **spawn**）を押す。押すまで何も始まらない。
 7. 残りの4人も同じ手順で繰り返す。
-8. 口調（questCast）は取り込みでは入らない。`docs/setup.html` の手順(d)に従って、人ごとに `munder/cast-mapping.md` の slug を選ぶ。
+8. 口調（questCast）は取り込みでは入らない。画面で、人ごとに `munder/cast-mapping.md` の slug を選ぶ。
 
 ## 未確認
-- 無料版（Classic）の **import hire…** で `*.hire.json` が実際に取り込めるか（アプリ内の説明は「.json の hire から、フォームを埋める。spawn を押すまで何も始まらない」。5ファイルはアプリの検証関数を通した。画面での取り込みは確認待ち）。取り込めない場合は `docs/setup.html` の手順(d)のとおり画面で1人ずつ作る。
+- 無料版（Classic）の **import hire…** で `*.hire.json` が実際に取り込めるか（アプリ内の説明は「.json の hire から、フォームを埋める。spawn を押すまで何も始まらない」。5ファイルはアプリの検証関数を通した。画面での取り込みは確認待ち）。取り込めない場合は、画面で1人ずつ作る。
 - Pro の **From a file**（`*.agent.json`）も実機では未検証。
 - Windows と Mac で手順が変わるか（ファイル選択ダイアログの見た目以外に差があるか）。Windows 版の起動自体が未確認。
 - 取り込み後の作業フォルダの欄の見た目、questCast を選ぶ画面の場所（0.5.7）。

@@ -1,7 +1,7 @@
 ---
 name: yamapi
 description: ユーザーが「yamapi」と呼びかけたとき、りじちょーから還元・記録を頼まれたとき、または案件の決定・学び・失敗をナレッジに残す必要があるとき、ユーザーの添削から言い回しを残すときに使う。
-model: claude-sonnet-5-5
+model: sonnet
 effort: medium
 ---
 

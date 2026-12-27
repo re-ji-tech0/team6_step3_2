@@ -8,7 +8,8 @@ GitHub の Issue・マイルストーン・PR を gh（GitHub CLI）で読み、
   - 完了 = 閉じた Issue。「not planned（やらない）」で閉じたものは、全体の数からも除く。PR は数えない
   - 段階 = 題が 1〜5 の数字で始まるマイルストーン。マイルストーンを閉じると決裁印が押される
   - 回収額 = 五億円 × 完了した Issue の割合。見せ方だけで、数えているのは Issue の件数
-  - 期限は、マイルストーンの期限（日本時間の日付）。2 日前から「期限が近い」に出す
+  - 期限は、マイルストーンの期限（日本時間の日付）。2 日前から「期限が近い」に出す（Issue と、開いている段階の両方）
+  - 段階のメモ = マイルストーンの説明の 1 行目。開始時刻や中心になる人を書く
   - メンバー欄には、munder/progress-names.json の全員を出す（招待の承認前でも 0 件で並ぶ）
   - 倍返し = 直近 7 日で、新しく出た Issue の 2 倍以上を完了したとき
 
@@ -42,11 +43,11 @@ UNASSIGNED = "担当未定"
 
 # 段階: (番号, 話の題, 場面, 実際にやること)。番号はマイルストーンの題の頭の数字と合わせる
 STAGES = [
-    ("1", "五億円の融資事故", "貸した五億円が焦げついた。まずは、誰が何に困っているのかを突き止める。", "要求・要件を決める"),
-    ("2", "消えた金の行方", "帳簿の裏を読み、回収の筋道を一枚の稟議にまとめる。", "設計・テスト設計"),
-    ("3", "債権回収", "現場を回り、証拠をそろえ、一件ずつ取り返す。", "実装とテスト"),
-    ("4", "金融庁検査", "検査官がやって来る。言い訳は通らない。出せるのは証拠だけだ。", "独立評価と受入"),
-    ("5", "取締役会", "役員がそろった。回収の全容を、この場で明らかにする。", "発表"),
+    ("1", "五億円の融資事故", "貸した五億円が焦げついた。まずは、誰が何に困っているのかを突き止める。", "要望事項の洗い出し"),
+    ("2", "消えた金の行方", "帳簿の裏を読み、回収の筋道を一枚の稟議にまとめる。", "五文書の作成"),
+    ("3", "債権回収", "現場を回り、証拠をそろえ、一件ずつ取り返す。", "アプリの作成"),
+    ("4", "金融庁検査", "検査官がやって来る。言い訳は通らない。出せるのは証拠だけだ。", "テスト・修正・デプロイ"),
+    ("5", "取締役会", "役員がそろった。回収の全容を、この場で明らかにする。", "最終発表"),
 ]
 LOAN_MAN = 50000  # 回収する融資額（万円）。Issue の完了の割合を、金額に置きかえて見せる
 STAGE_RE = re.compile(r"^\s*([1-5])(?![\d.])")
@@ -157,8 +158,6 @@ def build_model(data, names, today):
             if days <= SOON_DAYS:
                 urgent.append({"days": days, "number": i["number"], "title": i["title"], "url": i["html_url"],
                                "who": "・".join(map(show, logins)) or UNASSIGNED})
-    urgent.sort(key=lambda u: (u["days"], u["number"]))
-
     by_number = {}
     for m in sorted(data["milestones"], key=lambda m: m["number"]):
         hit = STAGE_RE.match(m["title"])
@@ -167,11 +166,16 @@ def build_model(data, names, today):
     stages, current = [], False
     for num, story, scene, work in STAGES:
         m = by_number.get(num)
-        s = {"num": num, "story": story, "scene": scene, "work": work, "state": "none", "due": None, "done": 0, "total": 0, "url": None}
+        s = {"num": num, "story": story, "scene": scene, "work": work, "state": "none", "due": None, "days": None, "memo": "", "done": 0, "total": 0, "url": None}
         if m:
             mine = [i for i in issues if (i.get("milestone") or {}).get("number") == m["number"]]
             s.update(total=len(mine), done=sum(i["state"] == "closed" for i in mine), url=m["html_url"],
-                     due=jst(m["due_on"]).date() if m.get("due_on") else None)
+                     memo=((m.get("description") or "").strip().splitlines() or [""])[0])
+            if m.get("due_on"):
+                s["due"] = jst(m["due_on"]).date()
+                s["days"] = (s["due"] - today).days
+                if m["state"] == "open" and s["days"] <= SOON_DAYS:
+                    urgent.append({"days": s["days"], "number": 0, "title": f"第{num}話 {work}", "url": m["html_url"], "who": "段階の期限"})
             if m["state"] == "closed":
                 s["state"] = "approved"
                 s["approved"] = jst(m["closed_at"]).date() if m.get("closed_at") else None
@@ -180,6 +184,7 @@ def build_model(data, names, today):
             else:
                 s["state"] = "waiting"
         stages.append(s)
+    urgent.sort(key=lambda u: (u["days"], u["number"]))
 
     book = []
     for n, i in enumerate(sorted(done, key=lambda i: (i["closed_at"], i["number"])), 1):
@@ -212,6 +217,10 @@ def md(d):
     return f"{d.month}/{d.day}"
 
 
+def left(days):
+    return f"{-days}日遅れ" if days < 0 else "今日まで" if days == 0 else f"あと{days}日"
+
+
 def stage_html(s):
     if s["state"] == "approved":
         when = f'<small>{md(s["approved"])}</small>' if s.get("approved") else ""
@@ -223,13 +232,16 @@ def stage_html(s):
     facts = []
     if s["total"]:
         facts.append(f'{s["done"]}/{s["total"]} 件')
-    if s["due"]:
-        facts.append(f'{md(s["due"])} 期限')
-    sub = "、".join(facts) or ("Issue なし" if s["url"] else "期限未定")
+    facts.append(f'{md(s["due"])} 期限' if s["due"] else "期限未定")
+    sub = "、".join(facts)
+    late = ""
+    if s["due"] and s["state"] != "approved":
+        late = f'<span class="days{" late" if s["days"] < 0 else ""}">{left(s["days"])}</span>'
+    memo = f'<span class="memo">{e(s["memo"])}</span>' if s["memo"] else ""
     work = link(s["url"], s["work"])
     return (f'<li class="st {s["state"]}"><span class="ep">第{s["num"]}話</span><strong>{e(s["story"])}</strong>'
             f'<span class="box"><span class="vh">{label}</span>{mark}</span>'
-            f'<span class="work">{work}</span><span class="sub">{e(sub)}</span></li>')
+            f'<span class="work">{work}</span><span class="sub">{e(sub)}</span>{late}{memo}</li>')
 
 
 def book_html(m):
@@ -242,13 +254,14 @@ def book_html(m):
 
 def urgent_html(m):
     if not m["urgent"]:
-        return '<p class="quiet">遅れと、期限が近い Issue はありません。</p>'
+        return '<p class="quiet">遅れと、期限が近い仕事はありません。</p>'
     out = []
     for u in m["urgent"]:
         d = u["days"]
-        when = f"{-d}日遅れ" if d < 0 else "今日まで" if d == 0 else f"あと{d}日"
+        when = left(d)
+        name = "#%s %s" % (u["number"], u["title"]) if u["number"] else u["title"]
         out.append(f'<li><span class="when{" late" if d < 0 else ""}">{when}</span>'
-                   f'<span>{link(u["url"], "#%s %s" % (u["number"], u["title"]))}<small>{e(u["who"])}</small></span></li>')
+                   f'<span>{link(u["url"], name)}<small>{e(u["who"])}</small></span></li>')
     return f'<ul class="list">{"".join(out)}</ul>'
 
 
@@ -298,6 +311,8 @@ def story_html(m):
     now = next((s for s in stages if s["state"] == "now"), None)
     if now:
         head, scene, todo = f'第{now["num"]}話 {now["story"]}', now["scene"], f'いまの仕事は「{now["work"]}」です。'
+        if now["due"]:
+            todo += f'期限は {md(now["due"])}、{left(now["days"])}です。'
     elif all(s["state"] == "approved" for s in stages):
         head, scene, todo = "最終話 完", "五億円の決着がついた。同期の名前は、通帳に残っている。", "すべての段階が終わりました。"
     else:
@@ -310,6 +325,8 @@ def story_html(m):
         note += "<strong>倍返し達成。</strong>" if m["double"] else ""
     else:
         note = "Issue を閉じた割合が、回収額になります。まだ Issue がありません。"
+    approved = sum(s["state"] == "approved" for s in stages)
+    note = f"{len(stages)}段階のうち {approved}段階が決裁済み。" + note
     return (f'<div class="story"><div><h2>{e(head)}</h2><p class="scene-text">{e(scene)}</p><p class="todo">{e(todo)}</p></div>'
             f'<div class="money"><span class="of">回収額（{yen(LOAN_MAN)}のうち）</span><b>{yen(int(LOAN_MAN * rate))}</b>'
             f'<div class="gauge"><i style="width:{rate * 100:.1f}%"></i></div><p>{note}</p></div></div>')

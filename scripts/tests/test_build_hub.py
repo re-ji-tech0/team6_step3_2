@@ -54,6 +54,19 @@ class HubTest(unittest.TestCase):
             return len(model([issue(1, "open", milestone={"number": 1, "due_on": f"2027-01-{d}T00:00:00Z"})])["urgent"])
         self.assertEqual((days(22), days(23)), (1, 0))
 
+    def test_stage_deadline_countdown_and_memo(self):
+        def ms(n, state, due, memo=None):
+            return {"number": n, "title": f"{n} 段", "state": state, "html_url": U, "description": memo,
+                    "due_on": due and f"2027-01-{due}T08:00:00Z", "closed_at": "2027-01-10T00:00:00Z" if state == "closed" else None}
+        m = model(milestones=[ms(1, "closed", "08"), ms(2, "open", "19", "21:30 から<b>\n2行目"), ms(3, "open", "27"), ms(4, "open", None)])
+        # 決裁済みと、まだ先の段階は「遅れ・期限が近い」に出さない
+        self.assertEqual([(u["title"], u["days"]) for u in m["urgent"]], [("第2話 五文書の作成", -1)])
+        text = page(m)
+        for want in ("期限は 1/19、1日遅れです。", "あと7日", "21:30 から&lt;b&gt;", "期限未定", "5段階のうち 1段階が決裁済み"):
+            self.assertIn(want, text)
+        self.assertNotIn("2行目", text)
+        self.assertNotIn("#0 ", text)
+
     def test_double_needs_twice_as_many_done_as_new(self):
         new = {"created_at": "2027-01-18T00:00:00Z"}
         self.assertTrue(model([issue(1), issue(2, **new)])["double"])

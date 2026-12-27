@@ -30,16 +30,22 @@ def write(root: str, files: dict):
 class RunIdorTests(unittest.TestCase):
     @unittest.skipUnless(importlib.util.find_spec("fastapi") and importlib.util.find_spec("httpx"), "fastapi が無い")
     def test_run_idor_tests(self):
-        """手本は通り、SQL の条件の抜け・スキップ・動かないテスト・requirements.txt 無しで止まる。"""
-        sql, test, mark = "app/records_db.py", "tests/test_idor.py", '@pytest.mark.idor("GET /records")\n'
-        skip = "def test_list_shows_only_own(login):\n"
+        """手本は通り、範囲や役割の確認の抜け・スキップ・動かないテスト・requirements.txt 無しで止まる。"""
+        sql, test, mark = "app/customers_db.py", "tests/test_idor.py", '@pytest.mark.idor("GET /customers")\n'
+        skip = "def test_list_shows_only_own_dept(login):\n"
         cases = {
             "合格: IDOR": (),
-            "test_cannot_read_others": ((sql, 'AND owner_id = ?", (record_id, owner_id)', '", (record_id,)'),),
-            "test_list_shows_only_own がスキップされました": ((test, mark, mark + "@pytest.mark.skip\n"),),
+            "test_cannot_read_other_dept": ((sql, 'WHERE id = ? AND {where}", (customer_id, *args)).fetchone()',
+                                             'WHERE id = ?", (customer_id,)).fetchone()'),),
+            "test_cannot_change_other_dept": ((sql, 'sql = f"UPDATE customers SET name = ? WHERE id = ? AND {where}"\n    return _change(sql, (name, customer_id, *args)',
+                                               'sql = "UPDATE customers SET name = ? WHERE id = ?"\n    return _change(sql, (name, customer_id)'),),
+            "test_only_admin_can_delete": (("app/main.py", "admin: AdminUser", "admin: CurrentUser"),),
+            "FAILED tests/test_idor.py::test_list_shows_only_own_dept": ((sql, 'return "1 = 0", ()', 'return "1 = 1", ()'),),
+            "test_list_shows_only_own_dept がスキップされました": ((test, mark, mark + "@pytest.mark.skip\n"),),
             "スキップされました": ((test, skip, skip + "    pytest.skip()\n"),),
             "が動いていません": ((test, mark + "def test_list", "if False:\n  " + mark + "  def test_list"),
-                                (test, "    assert [r[", "      assert [r[")),
+                                (test, "    assert [c[", "      assert [c["),
+                                (test, "    assert login(UNKNOWN)", "      assert login(UNKNOWN)")),
             "requirements.txt がない": None,
         }
         for word, change in cases.items():

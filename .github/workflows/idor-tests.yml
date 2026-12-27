@@ -1,0 +1,24 @@
+# IDOR（ID を書き換えて他人のデータに触る攻撃）のテストを、PR のたびに動かす。
+# @pytest.mark.idor の付いたテストを、使い捨ての環境で動かす。書き方は 03_手順書/08_IDORを防ぐ作り方.md
+# PR のコードを動かすので、シークレットは渡さず、権限は読み取りだけにする
+name: IDOR のテスト
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  idor-tests:
+    name: IDOR のテスト
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.11'
+      - run: python scripts/run-idor-tests.py --install

@@ -12,7 +12,7 @@
     "character": "kevin",
     "accent": "sky",
     "provider": "claude",
-    "model": "claude-sonnet-5-5",
+    "model": "claude-sonnet-5-6",
     "capabilities": [
       "backend",
       "db"

@@ -20,6 +20,8 @@ needs-human:
           # §3-4 レビューや要約の動き方を決める指示文（ルーチンは main のこれらを毎回読む）
           - 'scripts/scheduled/**'
           - '01_ナレッジ/weekly-digest-prompt.md'
+          # §3-4 IDOR のテストの動かし方（ゆるめて通すのを防ぐ）
+          - 'scripts/run-idor-tests.py'
   # 上と別の条件（トップの項目は OR）。§3-4 .github/workflows/ の変更。ただし dashboard-*.yml だけは例外
   # （その中身の権限は pr-mechanical-checks.yml の dashboard-workflow-guard が別に調べる）
   - changed-files:

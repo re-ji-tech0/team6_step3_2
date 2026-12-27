@@ -23,7 +23,7 @@
 
 ## 2. 候補を集める
 `gh api "repos/{owner}/{repo}/pulls?state=open&per_page=50"` で open の PR を取り、次を満たすものだけを候補にする。
-- 作者が `<GitHubアカウント名1>`・`<GitHubアカウント名2>`・`<GitHubアカウント名3>` のどれか（チームのメンバーに合わせて直す）。それ以外の人の PR は読まない・何もしない。
+- 作者が `re-ji-tech0`・`KomiyaNaoto`・`Hiro-tech-0` のどれか。それ以外の人の PR は読まない・何もしない。
 - 作者が自分（§1 のログイン）ではない。
 - draft ではない（作業中の PR は Draft で出す決まり。Draft を解除した PR は、解除したとき（`ready_for_review`）に起動する。起動できなかった分は、翌朝の定時実行（人ごとに 8:00〜8:40）で候補になる）。
 - 機械チェックが失敗している PR は AI レビューしない。PR の最新 commit（`head.sha`）について `gh api "repos/{owner}/{repo}/commits/{head.sha}/check-runs"` を見て、`name` が `テンプレート記入` で `conclusion` が `failure` のものがあれば飛ばす（人が PR 本文を直せば自動でやり直される）。このチェックが存在しない（まだ導入されていない）場合はこの項目を無視する。

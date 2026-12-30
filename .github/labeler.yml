@@ -24,9 +24,13 @@ needs-human:
           - '.claude/settings.json'
           - '.githooks/**'
           - 'scripts/guard-worktree-remove.py'
+          - 'scripts/guard-production.py'
+          - 'scripts/guard-tmp-path.py'
           - 'scripts/collect-mistake.py'
           - 'scripts/require-report-before-stop.py'
+          - 'scripts/require-question-tool.py'
           - 'scripts/request-pr-verify.py'
+          - 'scripts/session-workdir.sh'
           # §3-4 IDOR のテストの動かし方（ゆるめて通すのを防ぐ）
           - 'scripts/run-idor-tests.py'
           # §3-4 部品の検査の動かし方と除外の一覧

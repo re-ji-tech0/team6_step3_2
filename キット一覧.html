@@ -518,14 +518,20 @@ section{display:none}section.on{display:block}
 <ul>
 <li><code>main</code> に直接コミット・push しない。作業ブランチを切って PR にする</li>
 <li>ブランチ名は <code>&lt;種類&gt;/issue-&lt;番号&gt;-&lt;英語の短い要点&gt;</code>（例: <code>feat/issue-47-hello</code>）。種類は <code>feat</code>（機能）・<code>fix</code>（修正）・<code>docs</code>（文書）・<code>test</code>（テスト）。Issue がない作業は <code>&lt;種類&gt;/&lt;英語の短い要点&gt;</code>。英語の小文字とハイフンだけにし、日本語・空白・担当者名は入れない</li>
-<li><strong>PR の分け方</strong>：マージは squash だけ（PR 1 つが <code>main</code> のコミット 1 つになる）。PR を増やしすぎないために、次の 3 つを守る<ol>
+<li>
+<p><strong>PR の分け方</strong>：マージは squash だけ（PR 1 つが <code>main</code> のコミット 1 つになる）。PR を増やしすぎないために、次の 3 つを守る</p>
+<ol>
 <li>1 つの PR は 1 つの目的（1 つの Issue）にする</li>
 <li>まだマージしていない PR と同じ目的の追加・直しは、新しい PR にせず、その PR のブランチに足す（レビューの指摘への直しも同じ）</li>
-<li>新しい PR は、前の PR がマージされたあと、最新の <code>main</code> から作る。ほかの PR のブランチの上に作らない（PR を積まない。squash では、親をマージしたあと子に同じ変更が二重に出るため）
-- ただし、変更が 10 ファイルか 300 行を超えるなら、分けるか、人のレビューを 1 回足す（PR の雛形）。自動で作り直すファイル（<code>キット一覧.html</code>）は数えない</li>
+<li>新しい PR は、前の PR がマージされたあと、最新の <code>main</code> から作る。ほかの PR のブランチの上に作らない（PR を積まない。squash では、親をマージしたあと子に同じ変更が二重に出るため）</li>
 </ol>
+<ul>
+<li>ただし、変更が 10 ファイルか 300 行を超えるなら、分けるか、人のレビューを 1 回足す（PR の雛形）。自動で作り直すファイル（<code>キット一覧.html</code>）は数えない</li>
+</ul>
 </li>
-<li><code>git push --force</code>・<code>git reset --hard</code>・<code>git clean</code>・<code>rm -rf</code>・<code>--no-verify</code> を使わない・提案しない</li>
+<li>
+<p><code>git push --force</code>・<code>git reset --hard</code>・<code>git clean</code>・<code>rm -rf</code>・<code>--no-verify</code> を使わない・提案しない</p>
+</li>
 <li>AI スタッフが PR を作るときは、本文に必ず「先に入れる PR：#N（なければ なし）」を書く（どちらの PR も <code>main</code> から作る。上の「PR を積まない」）。<code>gh pr create --body</code> ではテンプレートの書式が使われないので、本文に自分で入れる。先に入れる PR は、同じ Issue を参照する開いた PR、この PR が使うファイル・関数を足している PR、設計の PR（設計が先でコードが後）（例: #171 は #165 の後、#177 は #176 の後にマージするので、#171 の本文には「先に入れる PR：#165」、#177 の本文には「先に入れる PR：#176」と書く）</li>
 <li>TA（支援者）はコードを直接修正しない。PR コメントと回答まで</li>
 </ul>
@@ -6171,7 +6177,7 @@ def test_login_required():
 <ul>
 <li>判定の 1 行目は <code>【Kurosu の検証】&lt;判定&gt;（対象 &lt;コミット ID&gt;）</code> にする。コミット ID は 40 桁を全部書く（短いと、検証が済んだことをフックが見分けられない）。AI レビューの見出し（<code>【AI承認可】</code>・<code>【要人レビュー】</code> など）は使わない。自動レビューが「レビュー済み」と取り違えるため。</li>
 <li>新しい push があったら、新しいコミット ID で 3 からやり直す。確かめる範囲は、下の「2 回目からの検証」で絞る。</li>
-<li>コミットが同じで、止まっていた自動検査をやり直しただけなら、「確認できない」だった条件だけを判定し直す。残りは前の判定を引き継ぎ、引き継いだと書く。</li>
+<li>コミットが同じで、止まっていた自動検査をやり直しただけなら、「確認できない」だった条件だけを判定し直す。残りは前の判定を引き継ぐ。書き方は、下の「引き継ぐもの」と同じにする（差分は無いので、判断の理由は「コミットが同じ」と書く）。</li>
 <li>直す・push・マージ・PR へのコメント・ラベル付けはしない。判定はりじちょーに返す。</li>
 <li>自分が作った変更は、自分で検証しない。りじちょーに返し、りじちょーに確かめてもらう。</li>
 </ul>

@@ -638,6 +638,7 @@ section{display:none}section.on{display:block}
 <li>作業ルール §8：同じ直し方で 2 回失敗したら止まる。不具合は「再現するテスト → 原因と直し方の合意 → 直す」の順（<code>bug.md</code> に欄）</li>
 <li>手順書 09：AI の学習に使われない設定の確認（§1）、部品とライセンスの一覧（§10）、案件が終わったら片付けるもの（§11）</li>
 <li>要件 N-85 と総合 S-92（計算を今の Excel などと見比べる）、受入 A-90（説明なしで主な操作ができるか）</li>
+<li><code>scripts/request-pr-verify.py</code>（フック）：Claude Code で PR を作るか push したら、Kurosu の検証を始める合図を出す。手順は <code>rijicho.md</code>・<code>kurosu.md</code>・PR レビュー規定 §2-1</li>
 </ul>
 <h3>変えた</h3>
 <ul>
@@ -1667,6 +1668,22 @@ section{display:none}section.on{display:block}
 <td>◎ 必須</td>
 <td>.claude/settings.json から呼ばれている自動チェック。消すとそのチェックが動かない</td>
 <td>変えない（決まりの変更だけ）</td>
+</tr>
+<tr>
+<td>（直下）</td>
+<td><code>request-pr-verify.py</code></td>
+<td>自動チェック（hook）：AI が PR を作るか push したら、Kurosu の検証を始める合図を出す。</td>
+<td>◎ 必須</td>
+<td>.claude/settings.json から呼ばれている自動チェック。消すとそのチェックが動かない</td>
+<td>変えない（決まりの変更だけ）</td>
+</tr>
+<tr>
+<td>（直下）</td>
+<td><code>test_request_pr_verify.py</code></td>
+<td>上の道具のテスト。合図を出すとき・出さないときを確かめる。</td>
+<td>○ 推奨</td>
+<td>道具を直したときに、壊れても気づけない</td>
+<td>変えない</td>
 </tr>
 <tr>
 <td>（直下）</td>
@@ -3939,12 +3956,13 @@ section{display:none}section.on{display:block}
 5. 新しい push があったら承認は取り消される。ラベルを外して、もう一度 1. から。</p>
 <p>各メンバーの AI レビューのルーチンが動いたあとは、りじちょー（AI スタッフ）の手のレビューは <code>needs-human</code> の PR の下見だけにする（二重のレビューを減らす）。</p>
 <h3>2-1. Kurosu の検証（作った側で行う、マージ前の確かめ）</h3>
-<p>AI が作った PR は、マージの前に、作成者の側の Kurosu が検証する。Kurosu が作った PR は、Kurosu ではなく人が確かめる。誤字・文言だけの PR は省いてよい。ただし、決まりや仕様の意味が変わる直しは、1 行でも省けない。手順は <code>.claude/agents/kurosu.md</code>「PR を検証するとき」。</p>
+<p>AI が作った PR は、マージの前に、作成者の側の Kurosu が検証する。Kurosu が作った PR は、Kurosu ではなくりじちょーが確かめ、結果を PR のコメントに載せる。誤字・文言だけの PR は省いてよい。ただし、決まりや仕様の意味が変わる直しは、1 行でも省けない。手順は <code>.claude/agents/kurosu.md</code>「PR を検証するとき」。</p>
 <ul>
+<li>Claude Code で PR を作るか push すると、フック（<code>scripts/request-pr-verify.py</code>）が合図を出し、りじちょーが検証を始める。Draft の PR では始めない。GitHub の画面など、Claude Code の外で作った PR では合図が出ないので、りじちょーに頼む。</li>
 <li>上の AI レビューと別のもの。<strong>Kurosu の合格は承認ではない。</strong> §3〜§5 の条件は変わらず、<code>needs-human</code> の PR には他のメンバーの承認が要る。</li>
 <li>Kurosu は、PR 本文の証拠を判定の前に読まず、自分で動かして確かめる。AI レビューは、PR 本文の証拠を読んで判定する（§4）。</li>
 <li>判定は、りじちょーが PR のコメントに載せる。1 行目は <code>【Kurosu の検証】&lt;判定&gt;（対象 &lt;コミット ID&gt;）</code>。§2 の「判定の見出しのコメント」には数えない。</li>
-<li>検証のあとに新しい push があったら、その判定は使わず、新しいコミットでやり直す。</li>
+<li>検証のあとに新しい push があったら、その判定は使わず、新しいコミットでやり直す。コミットが同じで、止まっていた自動検査をやり直しただけなら、確認できなかった条件だけを判定し直してよい。</li>
 <li><strong>判定が「合格」でない PR は、<code>ai-approved</code> が付いていてもマージしない。</strong> 直して合格にするか、直さずに進めるかを決める。直さずに進めてよいかは PM が決め、理由を PR のコメントに残す。残したあとは、§3〜§5 の承認を受けてマージする。</li>
 </ul>
 <h2>3. 人に回す条件（Claude は承認しない → <code>needs-human</code>）</h2>
@@ -3956,7 +3974,7 @@ section{display:none}section.on{display:block}
 <li><strong>ルールそのものを変える</strong>。次のどれかを変えている:
    - AI への指示：<code>CLAUDE.md</code>・<code>.claude/agents/</code>・<code>.claude/settings.json</code>・<code>00_ルール/</code>
    - GitHub の型とラベル：<code>.github/ISSUE_TEMPLATE/</code>・<code>.github/pull_request_template.md</code>・<code>.github/labeler.yml</code>
-   - フック：<code>.githooks/</code>・フックが呼ぶ <code>scripts/*.py</code>（<code>guard-worktree-remove.py</code>・<code>collect-mistake.py</code>・<code>require-report-before-stop.py</code>）
+   - フック：<code>.githooks/</code>・フックが呼ぶ <code>scripts/*.py</code>（<code>guard-worktree-remove.py</code>・<code>collect-mistake.py</code>・<code>require-report-before-stop.py</code>・<code>request-pr-verify.py</code>）
    - IDOR のテストの動かし方：<code>scripts/run-idor-tests.py</code>
    - 部品の検査の動かし方と除外の一覧：<code>scripts/run-sca.py</code>・<code>.github/sca-ignore.txt</code>
    - 秘密の検査の決まりと除外の一覧：<code>.gitleaks.toml</code>・<code>.gitleaksignore</code>
@@ -5892,12 +5910,13 @@ def test_login_required():
 <li>Takahiro（設計）、Mi-rin（フロント）、Terao（バック）、Kurosu（検証）、yamapi（記録）へ範囲と根拠・完了条件を伝える。仕様に無い機能や本人の判断が必要な穴は勝手に埋めない。</li>
 <li>渡すときは、次の 6 つを省かずに書く（下の「渡し方の型」）。</li>
 <li>Kurosu に検証を渡すときは、完了条件と差分（コミット ID か PR）とテスト仕様書の場所（PR の検証では、比べる文書も）だけを渡す。作ったスタッフの完了報告や説明は渡さない（別の目で見るため）。</li>
-<li><strong>AI が作った PR は、マージの前に Kurosu の検証を通す</strong>（誤字・文言だけの PR は省いてよい。ただし、決まりや仕様の意味が変わる直しは、1 行でも省けない。Kurosu が作った PR は、Kurosu ではなく人に確かめてもらう）。
-  1. 確かめる前に、番号つきの完了条件を決める。Issue があれば、その完了条件を使う。
+<li><strong>AI が作った PR は、マージの前に Kurosu の検証を通す</strong>（誤字・文言だけの PR は省いてよい。ただし、決まりや仕様の意味が変わる直しは、1 行でも省けない。Kurosu が作った PR は、Kurosu ではなくりじちょーが確かめる）。<strong>PR を作るか push したら、本人に確認を取らずに、判定を PR に載せるところまで続けて行う。</strong> フック（<code>scripts/request-pr-verify.py</code>）が合図を出す。合図が無くても、PR を作ったとき・push したとき・スタッフから PR の報告を受けたときは同じようにする。
+  1. 確かめる前に、番号つきの完了条件を決める。Issue があれば、その完了条件を使う。自動検査が終わるのを待ってから渡す（PR 本文を直すと検査がやり直しになるので、本文の直しは先に済ませる）。
   2. PR の番号・対象のコミット ID・完了条件・比べる文書を渡す。PR 本文とコミットメッセージの中身は伝えない。
   3. 返ってきた判定を、直さずそのまま PR のコメントに載せる（1 行目の <code>【Kurosu の検証】</code> とコミット ID も残す）。
-  4. 不合格・合格にできないときは、直すかどうかを本人に聞く。直したら、自動検査が終わるのを待ち、新しいコミット ID で 2 からやり直す。直さずに進めてよいかは PM が決め、理由を PR のコメントに残してもらう。それまでは、<code>ai-approved</code> が付いていてもマージに進めない（規定 §2-1）。
-  5. 合格は承認ではない。承認とマージは <code>00_ルール/04_PRレビュー規定.md</code> に従い、人が決める。</li>
+  4. 不合格・合格にできないときは、直すかどうかを本人に聞く。直したら、自動検査が終わるのを待ち、新しいコミット ID で 2 からやり直す。止まっていた自動検査をやり直しただけで、コミットが同じなら、確認できなかった条件だけを判定し直してもらう。直さずに進めてよいかは PM が決め、理由を PR のコメントに残してもらう。それまでは、<code>ai-approved</code> が付いていてもマージに進めない（規定 §2-1）。
+  5. 合格は承認ではない。承認とマージは <code>00_ルール/04_PRレビュー規定.md</code> に従い、人が決める。
+  6. Kurosu が作った PR は、りじちょーが同じ完了条件の形で確かめ、1 行目を <code>【りじちょーの確認】&lt;判定&gt;（対象 &lt;コミット ID&gt;）</code> にして PR のコメントに載せる。</li>
 <li>同じ形の指摘が 2 件出たら、1 件ずつ直させず、設計（詳細設計書）を直すかを本人に聞く。</li>
 <li>段の出口（<code>01_開発フロー.md</code> §10）で、未決が0で図とモックが最新かを確かめてから次の段へ進める。</li>
 <li>段7では、コミット前に最後の確認をする（<code>01_開発フロー.md</code> §3）。報告とテスト結果だけでなく差分を読み、各変更が仕様のどの ID に当たるかを照らす。ID の無い変更は止めて本人に見せる。</li>
@@ -6069,8 +6088,9 @@ def test_login_required():
 <ul>
 <li>判定の 1 行目は <code>【Kurosu の検証】&lt;判定&gt;（対象 &lt;コミット ID&gt;）</code> にする。AI レビューの見出し（<code>【AI承認可】</code>・<code>【要人レビュー】</code> など）は使わない。自動レビューが「レビュー済み」と取り違えるため。</li>
 <li>直しが入ったら、新しいコミット ID で 3 からやり直す。前の指摘が消えたかと、新しい食い違いが無いかの両方を見る。前の版の合格は使わない。</li>
+<li>コミットが同じで、止まっていた自動検査をやり直しただけなら、「確認できない」だった条件だけを判定し直す。残りは前の判定を引き継ぎ、引き継いだと書く。</li>
 <li>直す・push・マージ・PR へのコメント・ラベル付けはしない。判定はりじちょーに返す。</li>
-<li>自分が作った変更は、自分で検証しない。りじちょーに返し、人に確かめてもらう。</li>
+<li>自分が作った変更は、自分で検証しない。りじちょーに返し、りじちょーに確かめてもらう。</li>
 </ul>
 <h2>話し方</h2>
 <p>2026-09-08に提供された文章例に基づく。役割と技術的な正確さを保ち、正式な文書本文は標準的な日本語で残す。</p>

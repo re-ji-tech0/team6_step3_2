@@ -119,6 +119,18 @@
         ]
       }
     ],
+    "PostToolUse": [
+      {
+        "matcher": "Bash|PowerShell",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "f=\"$CLAUDE_PROJECT_DIR/scripts/request-pr-verify.py\"; [ -f \"$f\" ] || exit 0; for p in python3 python py; do if \"$p\" -c \"import sys\" >/dev/null 2>&1; then PYTHONUTF8=1 exec \"$p\" \"$f\"; fi; done; exit 0",
+            "timeout": 60
+          }
+        ]
+      }
+    ],
     "PostToolUseFailure": [
       {
         "matcher": "Bash",

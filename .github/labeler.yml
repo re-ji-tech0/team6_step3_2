@@ -20,6 +20,13 @@ needs-human:
           # §3-4 レビューや要約の動き方を決める指示文（ルーチンは main のこれらを毎回読む）
           - 'scripts/scheduled/**'
           - '01_ナレッジ/weekly-digest-prompt.md'
+          # §3-4 フック（設定と、フックが呼ぶスクリプト）
+          - '.claude/settings.json'
+          - '.githooks/**'
+          - 'scripts/guard-worktree-remove.py'
+          - 'scripts/collect-mistake.py'
+          - 'scripts/require-report-before-stop.py'
+          - 'scripts/request-pr-verify.py'
           # §3-4 IDOR のテストの動かし方（ゆるめて通すのを防ぐ）
           - 'scripts/run-idor-tests.py'
           # §3-4 部品の検査の動かし方と除外の一覧

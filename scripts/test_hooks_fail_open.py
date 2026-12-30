@@ -34,6 +34,7 @@ def base_env(**extra):
 HOOKS = {
     "guard-worktree-remove": SETTINGS["hooks"]["PreToolUse"][0]["hooks"][0]["command"],
     "collect-mistake": SETTINGS["hooks"]["PostToolUseFailure"][0]["hooks"][0]["command"],
+    "request-pr-verify": SETTINGS["hooks"]["PostToolUse"][0]["hooks"][0]["command"],
     "require-report-before-stop": SETTINGS["hooks"]["Stop"][0]["hooks"][0]["command"],
 }
 

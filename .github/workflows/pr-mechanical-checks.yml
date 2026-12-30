@@ -17,8 +17,8 @@ permissions: {}
 jobs:
   labeler:
     name: 要人判断パスのラベル
-    # edited（本文の編集）ではパスは変わらない。ただし、マージ先のブランチを変えたときは差分が変わるので調べる
-    if: github.event.action != 'edited' || github.event.changes.base != null
+    # if で飛ばさない。本文を直すと、動いている途中の検査は取り消される（上の concurrency）。
+    # そのときに新しい検査がここを飛ばすと、一度も調べないまま成功に見えるため、毎回動かす
     runs-on: ubuntu-latest
     permissions:
       contents: read

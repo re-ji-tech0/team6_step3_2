@@ -666,7 +666,7 @@ section{display:none}section.on{display:block}
 <ul>
 <li>点検 C-10・リリース前チェック R-01 の確かめ方と基準を、この検査に合わせた。手順書 01 に、Dependabot の知らせと、直す PR の自動作成をオンにするコマンドを足した</li>
 <li>点検 C-04・C-11、リリース前チェック R-03・R-04 を、「秘密とコードの検査」に合わせた。C-11 は「該当時」から「必須」に変えた</li>
-<li>PR レビュー規定 §3-4 と <code>.github/labeler.yml</code>：抜けていた 4 本のフック（<code>guard-production.py</code> など）と <code>.claude/production-hosts.txt</code> だけを変えた PR にも、<code>needs-human</code> が付くようにした。ラベルの検査は、マージ先のブランチの <code>labeler.yml</code> を使う（一覧から行を消す PR にもラベルが付く）。対象のファイルの名前を変える PR と、マージ先のブランチを後から変えた PR も調べる</li>
+<li>PR レビュー規定 §3-4 と <code>.github/labeler.yml</code>：抜けていた 4 本のフック（<code>guard-production.py</code> など）と <code>.claude/production-hosts.txt</code> だけを変えた PR にも、<code>needs-human</code> が付くようにした。ラベルの検査は、マージ先のブランチの <code>labeler.yml</code> を使う（一覧から行を消す PR にもラベルが付く）。対象のファイルの名前を変える PR と、マージ先のブランチを後から変えた PR も調べる。push の直後に PR の本文を直しても、ラベルの検査が飛ばされないようにした。ラベルを付ける検査そのものを変える PR では自動で付かないことがあるので、レビューする側が見ると決めた</li>
 <li>開発フロー §10・PR レビュー規定 §2-1・<code>rijicho.md</code>：自動検査が失敗したまま・止まったまま、または動くはずなのに動いていないときは、PM の判断でも進めないと決めた</li>
 <li>PR レビュー規定 §3-4・§5：自分でマージしてよい例外から <code>.github/workflows/dashboard-*.yml</code> を外し、ワークフローの変更はすべて <code>needs-human</code> にした。中身の権限を機械で見分ける検査に、直すたびに別の抜け道が見つかったため。その検査（「dashboard-*.yml の権限」）も消した</li>
 <li>PR 本文の検査：本文に書いた文字で、検査の結果を「不足なし」に書き換えられないようにした。箇条書きの記号や空白の数が型と違っても、未チェックの項目と、空欄の「文書の ID」を見つける</li>
@@ -4034,7 +4034,7 @@ section{display:none}section.on{display:block}
 <li>部品の検査の動かし方と除外の一覧：<code>scripts/run-sca.py</code>・<code>.github/sca-ignore.txt</code></li>
 <li>秘密の検査の決まりと除外の一覧：<code>.gitleaks.toml</code>・<code>.gitleaksignore</code></li>
 <li>定期実行の指示：<code>scripts/scheduled/</code>・<code>01_ナレッジ/weekly-digest-prompt.md</code>（ルーチンが main のものを毎回読む）</li>
-<li>自動検査の設定：<code>.github/workflows/</code></li>
+<li>自動検査の設定：<code>.github/workflows/</code>。ラベルを付ける検査（<code>pr-mechanical-checks.yml</code>）は、マージ先ではなく PR の側のものが動くので、これを変える PR では <code>needs-human</code> が自動で付かないことがある。レビューする側が差分を見て、付いていなければ付ける</li>
 </ul>
 </li>
 <li><strong>秘匿情報の疑い</strong>: <code>.env</code>、キー・パスワードらしき文字列。</li>

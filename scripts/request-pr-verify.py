@@ -7,7 +7,9 @@
   同じコミットの判定（`【Kurosu の検証】`・`【りじちょーの確認】` で始まるコメント）がもう PR にある。
 - このフックは Claude に文を渡すだけ。検証も、コメントも、マージもしない。
   知らせたあとの進め方は `.claude/agents/rijicho.md`。
-- 対応していない形: 別名（alias）やスクリプトの中での push、`bash -c "git push"`、裏で動かしたコマンド。
+- 対応していない形: 別名（alias）やスクリプトの中での push、`bash -c "git push"`、裏で動かしたコマンド、
+  フルパスの `gh.exe`、`git --no-pager push`、`gh pr new`、PowerShell の `$url = gh pr create` と `try { git push }`。
+  1 つのコマンドの中で、push に一度失敗してからやり直したときや、push のあとの別のコマンドが失敗したときも知らせない。
   これらの PR は、りじちょーが自分で気づいて検証を始める（`rijicho.md`）。
 - 判定できないとき（入力が壊れている、gh が動かないなど）は、何も出さずに終わる。作業を止めないため。
 """
@@ -176,11 +178,12 @@ def strip_prefix(tok: list) -> list:
     return [re.sub(r"\.exe$", "", tok[0])] + tok[1:] if tok else tok
 
 
-def move(bases: list, path: str) -> list:
-    """cd や -C の先の候補を返す。
+def move(bases: list, path: str, cd: bool = True) -> list:
+    """cd や -C の先の候補を、多くても 2 つ返す。
 
     フックに渡る cwd は、cd する前の場所のことも、したあとの場所のこともある。
-    そこで「cwd から動いた先」と「cwd そのもの」の両方を候補にし、git の作業フォルダである方を使う。
+    そこで「cwd から順に動いた先」と「cwd そのもの」の 2 つを候補にし、git の作業フォルダである方を使う。
+    `git -C` は cwd を変えないので、それぞれの候補から動いた先だけにする。
     """
     path = os.path.expanduser(os.path.expandvars(path))
     if "$" in path or path in ("", "-"):
@@ -188,8 +191,10 @@ def move(bases: list, path: str) -> list:
     path = native(path)
     if os.path.isabs(path) or re.match(r"^[a-zA-Z]:/", path):
         return [os.path.normpath(path)]
-    moved = [os.path.normpath(os.path.join(b, path)) for b in bases]
-    return moved + [b for b in bases if b not in moved]
+    if not cd:
+        return [os.path.normpath(os.path.join(b, path)) for b in bases]
+    moved = os.path.normpath(os.path.join(bases[0], path))
+    return [moved] + [b for b in bases[-1:] if b != moved]
 
 
 def push_refs(args: list) -> list:
@@ -250,7 +255,7 @@ def events(command: str, cwd: str) -> list:
         elif tok[:1] == ["git"]:
             here, tok = bases, tok[1:]
             while len(tok) >= 2 and tok[0] in ("-C", "-c"):
-                here = move(here, tok[1]) if tok[0] == "-C" else here
+                here = move(here, tok[1], cd=False) if tok[0] == "-C" else here
                 tok = tok[2:]
             if tok[:1] == ["push"]:
                 for src, dst in push_refs(tok[1:]):

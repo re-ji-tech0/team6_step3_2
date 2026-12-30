@@ -6,6 +6,7 @@ import importlib.util
 import io
 import json
 import os
+import subprocess
 import sys
 
 import pytest
@@ -23,7 +24,7 @@ OLD, NEW = "a" * 40, "b" * 40
 def call(monkeypatch, capsys):
     """フックを 1 回動かし、知らせる文（無ければ空）と、git・gh に渡した引数を返す。"""
 
-    def _call(command, output="", pr=None, local=NEW, repos=None, **extra):
+    def _call(command, output="", pr=None, local=NEW, repos=None, stderr="", **extra):
         asked = []
         info = {"number": 7, "url": URL, "state": "OPEN", "isDraft": False, "headRefOid": OLD, "comments": []}
         info.update(pr or {})
@@ -35,17 +36,25 @@ def call(monkeypatch, capsys):
             return local + "\n" if args[0] == "git" else ("" if pr is False else json.dumps(info))
 
         monkeypatch.setattr(hook, "run", fake_run)
-        data = {"cwd": "/repo", "tool_input": {"command": command}, "tool_response": {"stdout": output, "stderr": ""}}
+        data = {"cwd": "/repo", "tool_input": {"command": command}, "tool_response": {"stdout": output, "stderr": stderr}}
         data.update(extra)
         monkeypatch.setattr(sys, "stdin", io.StringIO(json.dumps(data)))
         hook.main()
         out = capsys.readouterr().out
-        return (json.loads(out)["hookSpecificOutput"]["additionalContext"] if out else ""), asked
+        if not out:
+            return "", asked
+        result = json.loads(out)["hookSpecificOutput"]
+        assert result["hookEventName"] == "PostToolUse"  # 違うと Claude Code が文を受け取らない
+        return result["additionalContext"], asked
 
     return _call
 
 
 # 知らせる
+def test_create_url_in_stderr(call):
+    assert "PR 7番" in call("gh pr create --fill", stderr=URL)[0]
+
+
 def test_create(call):
     msg, asked = call("gh pr create --title x --body-file b.md", URL + "\n")
     assert "PR 7番" in msg and OLD in msg and "確認を取らずに" in msg
@@ -78,7 +87,7 @@ def test_old_verdict_does_not_count(call):  # 前のコミットの合格は使�
     "gh pr view 7", "gh pr ready 7 --undo", "echo 'git push'", "git commit -m 'git push の説明'",
     "git commit -F - <<'EOF'\ngit push\ngh pr create\nEOF",
     'grep -rnE "foo|git push|bar" docs', 'echo "a && git push && b"', 'git commit -m "題\n\ngit push\n"',
-    "echo x # git push", "cat <<EOF\n$(date)\ngit push\nEOF", "git push origin tag:refs/tags/v1", "gh pr create --dry-run",
+    "echo x # git push", "ls # 説明; git push", "cat <<EOF\n$(date)\ngit push\nEOF", "git push origin tag:refs/tags/v1", "gh pr create --dry-run",
 ])
 def test_not_a_push(call, command):
     msg, asked = call(command, URL)
@@ -91,6 +100,7 @@ def test_not_a_push(call, command):
 ])
 def test_push_failed(call, output):  # `| tail` で成功に見えるときも含む
     assert call("git push 2>&1 | tail -3", output)[0] == ""
+    assert call("git push || true", stderr=output)[0] == ""
 
 
 @pytest.mark.parametrize("pr", [{"isDraft": True}, {"state": "MERGED"}, {"state": "CLOSED"}, False])
@@ -98,7 +108,7 @@ def test_no_target_pr(call, pr):
     assert call("git push", pr=pr)[0] == ""
 
 
-@pytest.mark.parametrize("head", hook.VERDICTS)
+@pytest.mark.parametrize("head", ["【Kurosu の検証】", "【りじちょーの確認】"])  # 決まりの文書と同じ文字。コードからは読まない
 def test_already_verified(call, head):
     done = {"comments": [{"body": f"{head}不合格（対象 {NEW}）\n\n本文"}]}
     assert call("git push", pr=done)[0] == ""
@@ -141,6 +151,8 @@ def test_create_without_url(call):
     ("git -C sub push", "/repo/sub", None),
     ("cd sub && git push", "/repo/sub", None),
     ("(cd sub && git push)", "/repo/sub", None),
+    ("cd a && cd b && git push", "/repo/a/b", None),
+    ("cd a && git -C b push", "/repo/a/b", None),
     ("(cd sub && ls) && git push", "/repo", None),
     ('cd "$NO_SUCH_DIR_X" && git push', "/repo", None),
     ("git push origin HEAD", "/repo", None),
@@ -160,6 +172,17 @@ def test_cwd_is_already_moved(call):  # cd のあとの場所が cwd として�
     here = os.path.normpath("/repo/sub")
     msg, asked = call("cd sub && git push", cwd=here, repos=[here])
     assert NEW in msg and {os.path.normpath(where) for _, where in asked} == {here}
+
+
+def test_cwd_is_already_moved_with_dash_c(call):
+    here = os.path.normpath("/repo/sub/x")
+    msg, asked = call("cd sub && git -C x push", cwd="/repo/sub", repos=[here])
+    assert NEW in msg and {os.path.normpath(where) for _, where in asked} == {here}
+
+
+def test_many_cd_does_not_explode():  # 候補が cd のたびに倍になり、時間切れになったことがある
+    found = hook.events("".join(f"cd d{i} && " for i in range(200)) + "git push", "/repo")
+    assert len(found) == 1 and len(found[0]["dirs"]) == 2
 
 
 def test_project_dir_variable(call, monkeypatch):
@@ -217,6 +240,30 @@ def test_broken_input(monkeypatch, capsys, stdin):
     monkeypatch.setattr(sys, "stdin", io.StringIO(stdin))
     hook.main()
     assert capsys.readouterr().out == ""
+
+
+# git や gh を動かすところ（run を置き換えずに試す）
+def test_run_returns_output(tmp_path):
+    assert hook.run([sys.executable, "-c", "print('ok')"], str(tmp_path)).strip() == "ok"
+
+
+def test_run_ignores_output_of_failed_command(tmp_path):
+    assert hook.run([sys.executable, "-c", "print('x'); raise SystemExit(1)"], str(tmp_path)) == ""
+
+
+def test_run_without_command(tmp_path):
+    assert hook.run(["no-such-command-x"], str(tmp_path)) == ""
+
+
+def test_run_gives_up_when_slow(monkeypatch, tmp_path):
+    limits = []
+
+    def slow(args, **kw):
+        limits.append(kw.get("timeout"))
+        raise subprocess.TimeoutExpired(args, kw.get("timeout"))
+
+    monkeypatch.setattr(hook.subprocess, "run", slow)
+    assert hook.run(["gh"], str(tmp_path)) == "" and limits == [10]
 
 
 def test_registered():

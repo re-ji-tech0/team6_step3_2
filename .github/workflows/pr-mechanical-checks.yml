@@ -89,16 +89,18 @@ jobs:
           id_section="$(printf '%s\n' "$body" | awk '/^## 対応する文書の ID/{f=1;next} /^## /{f=0} f')"
           # テンプレートのままの見出し行と例文（全角括弧の注記）を除いて、中身が残るか
           id_filled="$(printf '%s\n' "$id_section" \
-            | sed -E 's/（[^）]*）//g; s/^[[:space:]]*-?[[:space:]]*要件 \/ 仕様 \/ テスト[[:space:]]*[:：]?//' \
-            | tr -d '[:space:]')"
+            | sed -E 's/（[^）]*）//g; s/要件[[:space:]]*\/[[:space:]]*仕様[[:space:]]*\/[[:space:]]*テスト[[:space:]]*[:：]?//; s/^[[:space:]>]*[0-9]+[.)][[:space:]]//; s/[[:space:]*+>-]//g' \
+            | tr -d '\n')"
           if [ -z "$id_filled" ]; then
             problems="${problems}- 「対応する文書の ID」が未記入です（例: F-01, I-02。キットの決まりだけの変更は「文書」）。"$'\n'
           fi
 
           # 「## チェック」の節（次の ## まで）のチェック欄
           check_section="$(printf '%s\n' "$body" | awk '/^## チェック/{f=1;next} /^## /{f=0} f')"
-          total="$(printf '%s\n' "$check_section" | grep -cE '^[[:space:]]*- \[[ xX]\]' || true)"
-          unchecked="$(printf '%s\n' "$check_section" | grep -E '^[[:space:]]*- \[ \]' || true)"
+          # 箇条書きの記号（- * + 1.）、引用（>）、空白の数は問わない
+          item='^[[:space:]>]*([-*+]|[0-9]+[.)])[[:space:]]+'
+          total="$(printf '%s\n' "$check_section" | grep -cE "$item"'\[[[:space:]xX]\]' || true)"
+          unchecked="$(printf '%s\n' "$check_section" | grep -E "$item"'\[[[:space:]]\]' || true)"
           if [ "$total" -eq 0 ]; then
             problems="${problems}- 「チェック」欄が見つかりません（テンプレートの節を消していませんか）。"$'\n'
           elif [ -n "$unchecked" ]; then

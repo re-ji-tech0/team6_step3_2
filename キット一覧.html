@@ -669,7 +669,7 @@ section{display:none}section.on{display:block}
 <li>PR レビュー規定 §3-4 と <code>.github/labeler.yml</code>：抜けていた 4 本のフック（<code>guard-production.py</code> など）と <code>.claude/production-hosts.txt</code> だけを変えた PR にも、<code>needs-human</code> が付くようにした。ラベルの検査は、マージ先のブランチの <code>labeler.yml</code> を使う（一覧から行を消す PR にもラベルが付く）。対象のファイルの名前を変える PR と、マージ先のブランチを後から変えた PR も調べる</li>
 <li>開発フロー §10・PR レビュー規定 §2-1・<code>rijicho.md</code>：自動検査が失敗したまま・止まったまま、または動くはずなのに動いていないときは、PM の判断でも進めないと決めた</li>
 <li>PR レビュー規定 §3-4・§5：自分でマージしてよい例外から <code>.github/workflows/dashboard-*.yml</code> を外し、ワークフローの変更はすべて <code>needs-human</code> にした。中身の権限を機械で見分ける検査に、直すたびに別の抜け道が見つかったため。その検査（「dashboard-*.yml の権限」）も消した</li>
-<li>PR 本文の検査：本文に書いた文字で、検査の結果を「不足なし」に書き換えられないようにした</li>
+<li>PR 本文の検査：本文に書いた文字で、検査の結果を「不足なし」に書き換えられないようにした。箇条書きの記号や空白の数が型と違っても、未チェックの項目と、空欄の「文書の ID」を見つける</li>
 </ul>
 <h3>取り込むときに直すところ</h3>
 <ul>

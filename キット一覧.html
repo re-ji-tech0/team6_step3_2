@@ -4403,7 +4403,7 @@ AI レビューは Mac も Windows も<strong>自分の PC への登録は要ら
 </ul>
 <h2>前提（オーナーの作業）</h2>
 <ul>
-<li>Organization <code>&lt;Organization&gt;</code> に <strong>Claude GitHub アプリ</strong>を入れ、リポジトリ <code>&lt;リポジトリ名&gt;</code> を対象にする。GitHub イベントのトリガーには、対象リポジトリへのアプリ導入が必須（公式）。<code>/web-setup</code> ではアプリも webhook 配信も有効にならない。</li>
+<li><code>re-ji-tech0</code> に <strong>Claude GitHub アプリ</strong>を入れ、リポジトリ <code>re-ji-tech0/team6_step3_2</code> を対象にする（2026-12-30 に導入済み）。GitHub イベントのトリガーには、対象リポジトリへのアプリ導入が必須（公式）。<code>/web-setup</code> ではアプリも webhook 配信も有効にならない。</li>
 <li>組織の owner の承認が要る場合がある（公式）。</li>
 <li>各メンバーの claude.ai アカウントが、ルーチンを使えるプラン（Pro / Max / Team / Enterprise）であること。Team / Enterprise の場合は owner が https://claude.ai/admin-settings/capabilities で Scheduled tasks を有効にする必要がある（公式）。</li>
 </ul>
@@ -4418,7 +4418,7 @@ AI レビューは Mac も Windows も<strong>自分の PC への登録は要ら
 </blockquote>
 </li>
 <li>
-<p><strong>Trigger</strong>を2つ付ける（1つのタスクに複数付けられる）。
+<p><strong>Trigger</strong>を3つ付ける（下の (a)・(a2)・(b)。1つのタスクに複数付けられる）。
    - (a) <strong>GitHub event</strong> → Pull request → <strong><code>opened</code></strong>。フィルタ（AND）: <code>Author</code> is one of <code>re-ji-tech0,KomiyaNaoto,Hiro-tech-0</code>、<strong><code>Is draft</code> equals <code>false</code></strong>。<code>synchronize</code> は選ばない（push のたびには起動しない）。
    - (a2) <strong>GitHub event</strong> → Pull request → <strong><code>ready_for_review</code></strong>（画面の表示は「プルリクエスト: レビュー準備完了」）。Draft を解除したときに起動する。フィルタは (a) の <code>Author</code> と同じ（<code>Is draft</code> の条件が要るかは【未確認】。解除した PR は Draft でない）。
    - (b) <strong>Schedule</strong> → Custom → 自分の行の cron（下の表）。同じ PR を複数の人が同時にレビューしないよう、時刻を人ごとにずらす（PM 決定 2026-11-09）。cron は UTC で解釈されるので、<strong>23:xx UTC = 毎日 JST 8:xx</strong>。毎時0分ちょうどは数分遅れることがある。</p>
@@ -4447,7 +4447,7 @@ AI レビューは Mac も Windows も<strong>自分の PC への登録は要ら
 <td>8:40</td>
 </tr>
 <tr>
-<td>5. <strong>Advanced settings</strong>: Repository に <code>&lt;リポジトリ名&gt;</code> を選ぶ。Cloud environment は、ネットワークが <code>api.github.com</code> に届く設定にする（Default の Trusted で足りるか未確認。届かなければ Custom で許可ドメインを足す）。接続済みコネクタのうち不要なものは外す（書き込みもできるため）。</td>
+<td>5. <strong>Advanced settings</strong>: Repository に <code>re-ji-tech0/team6_step3_2</code> を選ぶ。Cloud environment は、ネットワークが <code>api.github.com</code> に届く設定にする（Default の Trusted で足りるか未確認。届かなければ Custom で許可ドメインを足す）。接続済みコネクタのうち不要なものは外す（書き込みもできるため）。</td>
 <td></td>
 <td></td>
 </tr>

@@ -1433,6 +1433,14 @@ section{display:none}section.on{display:block}
 </tr>
 <tr>
 <td>workflows</td>
+<td><code>hub-pr-signal.yml</code></td>
+<td>PR が動いたことを <code>publish-hub.yml</code> に知らせる合図。権限は持たない。</td>
+<td>△ 任意</td>
+<td>PR が動いてもハブがすぐに変わらず、<code>main</code> への反映か毎朝の更新まで待つ</td>
+<td>公開をやめるときは、<code>publish-hub.yml</code> と一緒に消す</td>
+</tr>
+<tr>
+<td>workflows</td>
 <td><code>idor-tests.yml</code></td>
 <td>PR が出るたびに、IDOR のテスト（他人のデータに触れないか）を動かす（<code>scripts/run-idor-tests.py</code>）。</td>
 <td>◎ 必須</td>

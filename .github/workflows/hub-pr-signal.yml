@@ -1,0 +1,20 @@
+# PR が動いたことを、開発ハブの公開（publish-hub.yml）に知らせるだけの合図。
+#  - 何も読まない・書かない（permissions は空。checkout もしない）
+#  - 公開は、これが終わったのを見て publish-hub.yml が main のコードで行う
+# 分けた理由: GitHub は公開リポジトリで pull_request_target を既定で止める。pull_request から直接公開すると、PR のコードが公開の権限で動いてしまう
+# name を変えるときは、publish-hub.yml の workflow_run の名前も合わせる
+name: PR の動きをハブに知らせる
+
+on:
+  pull_request:
+    types: [opened, reopened, ready_for_review, converted_to_draft, review_requested, closed]
+
+permissions: {}
+
+jobs:
+  signal:
+    name: 合図を出す
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - run: echo "PR が動きました。続けて「開発ハブを公開」が動きます"

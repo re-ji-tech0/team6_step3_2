@@ -50,7 +50,7 @@ def signature(rec):
 
 
 def slug(sig):
-    h = hashlib.sha1(sig.encode("utf-8")).hexdigest()[:8]
+    h = hashlib.sha1(sig.encode("utf-8"), usedforsecurity=False).hexdigest()[:8]
     head = re.sub(r"[^0-9A-Za-z一-龠ぁ-んァ-ン]+", "-", norm_cmd(sig)).strip("-").lower()[:40] or "mistake"
     return f"{head}-{h}"
 

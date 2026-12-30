@@ -1,0 +1,16 @@
+# 秘密の検査（.github/workflows/code-check.yml）の決まり。gitleaks の標準の決まりに、このキットの分を足す
+# 見本の文字列を秘密と間違えたときの外し方は .gitleaksignore に書いてある
+[extend]
+useDefault = true
+
+[[rules]]
+id = "db-connection-string"
+description = "パスワード入りの DB 接続文字列"
+regex = '''(?:postgres(?:ql)?|mysql|mongodb(?:\+srv)?)(?:\+\w+)?://[^\s:/@<>{}$'"]+:([^\s@<>{}$'"]{4,})@'''
+secretGroup = 1
+
+[[rules]]
+id = "azure-account-key"
+description = "Azure の接続文字列の鍵"
+regex = '''AccountKey=([A-Za-z0-9+/=]{20,})'''
+secretGroup = 1

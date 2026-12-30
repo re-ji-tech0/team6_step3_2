@@ -1,4 +1,4 @@
-"""PR を作るか push したときの、Kurosu の検証の合図（request-pr-verify.py）のテスト。GitHub には触らない。
+"""PR を作るか push したときの、Kurosu の検証の知らせ（request-pr-verify.py）のテスト。GitHub には触らない。
 
 実行: python -m pytest scripts/test_request_pr_verify.py -q
 """
@@ -21,14 +21,16 @@ OLD, NEW = "a" * 40, "b" * 40
 
 @pytest.fixture
 def call(monkeypatch, capsys):
-    """フックを 1 回動かし、合図の文（無ければ空）と、gh に渡した引数を返す。"""
+    """フックを 1 回動かし、知らせる文（無ければ空）と、git・gh に渡した引数を返す。"""
 
-    def _call(command, output="", pr=None, local=NEW, **extra):
+    def _call(command, output="", pr=None, local=NEW, repos=None, **extra):
         asked = []
         info = {"number": 7, "url": URL, "state": "OPEN", "isDraft": False, "headRefOid": OLD, "comments": []}
         info.update(pr or {})
 
         def fake_run(args, cwd):
+            if args[:3] == ["git", "rev-parse", "--is-inside-work-tree"]:
+                return "true\n" if repos is None or os.path.normpath(cwd) in repos else ""
             asked.append((args, cwd))
             return local + "\n" if args[0] == "git" else ("" if pr is False else json.dumps(info))
 
@@ -43,14 +45,14 @@ def call(monkeypatch, capsys):
     return _call
 
 
-# 合図を出す
+# 知らせる
 def test_create(call):
     msg, asked = call("gh pr create --title x --body-file b.md", URL + "\n")
-    assert "PR 7 番" in msg and OLD in msg and "確認を取らずに" in msg
+    assert "PR 7番" in msg and OLD in msg and "確認を取らずに" in msg
     assert URL in asked[0][0]
 
 
-def test_push_uses_local_commit(call):  # GitHub の表示が古くても、手元の版で合図を出す
+def test_push_uses_local_commit(call):  # GitHub の表示が古くても、手元のコミットで知らせる
     msg, _ = call("git push", "a..b  feat -> feat")
     assert NEW in msg and OLD not in msg
 
@@ -62,19 +64,21 @@ def test_ready(call):
 
 def test_push_and_create_in_one_command(call):
     msg, _ = call("git push -u origin feat 2>&1 | tail -3 && gh pr create --fill", URL)
-    assert msg.count("PR 7 番") == 1
+    assert msg.count("PR 7番") == 1
 
 
-def test_old_verdict_does_not_count(call):  # 前の版の合格は使わない
+def test_old_verdict_does_not_count(call):  # 前のコミットの合格は使わない
     msg, _ = call("git push", pr={"comments": [{"body": f"【Kurosu の検証】合格（対象 {OLD}）"}]})
     assert NEW in msg
 
 
-# 合図を出さない
+# 知らせない
 @pytest.mark.parametrize("command", [
     "git status", "git push --dry-run", "git push origin --delete feat", "git push origin :feat", "git push --tags",
     "gh pr view 7", "gh pr ready 7 --undo", "echo 'git push'", "git commit -m 'git push の説明'",
     "git commit -F - <<'EOF'\ngit push\ngh pr create\nEOF",
+    'grep -rnE "foo|git push|bar" docs', 'echo "a && git push && b"', 'git commit -m "題\n\ngit push\n"',
+    "echo x # git push", "cat <<EOF\n$(date)\ngit push\nEOF", "git push origin tag:refs/tags/v1", "gh pr create --dry-run",
 ])
 def test_not_a_push(call, command):
     msg, asked = call(command, URL)
@@ -94,10 +98,38 @@ def test_no_target_pr(call, pr):
     assert call("git push", pr=pr)[0] == ""
 
 
-@pytest.mark.parametrize("head", ["【Kurosu の検証】", "【りじちょーの確認】"])
+@pytest.mark.parametrize("head", hook.VERDICTS)
 def test_already_verified(call, head):
     done = {"comments": [{"body": f"{head}不合格（対象 {NEW}）\n\n本文"}]}
     assert call("git push", pr=done)[0] == ""
+
+
+@pytest.mark.parametrize("body", ["【要人レビュー】対象 {}", "{} を直しました", "【Kurosu の検証】合格\n対象 {}"])
+def test_other_comment_is_not_a_verdict(call, body):  # 判定の見出しと、1 行目のコミット ID がそろったものだけを数える
+    assert NEW in call("git push", pr={"comments": [{"body": body.format(NEW)}]})[0]
+
+
+# PR の本文や題名を、コマンドに直接書く形
+@pytest.mark.parametrize("command", [
+    "gh pr create --title \"t\" --body \"$(cat <<'EOF'\n## a\n- it's | b; (c) && \"d\"\nEOF\n)\"",
+    'gh pr create --title "a; b && c" --body "1 行目\n\n| 表 | x |"',
+    "gh pr create --title t --body @'\nit's | a\ngit status\n'@",
+    "gh pr create `\n  --title t `\n  --body b",
+    "gh pr create \\\n  --title t \\\n  --body b",
+    "gh pr create --title t --body-file - <<'EOF'\n本文 \"\nEOF",
+    "URL=$(gh pr create --fill) && echo $URL",
+    "gh.exe pr create --fill",
+])
+def test_create_forms(call, command):
+    assert "PR 7番" in call(command, URL)[0]
+
+
+@pytest.mark.parametrize("command", [
+    "if git push; then echo ok; fi", "timeout 60 git push", "timeout -k 5 60 git push", "GIT_TRACE=1 git push", "(git push)",
+    "git push 2>&1 | tail -3", "git push > log.txt", "git push &> log.txt", "git status; git push", "git push origin feat --tags",
+])
+def test_push_forms(call, command):
+    assert NEW in call(command)[0]
 
 
 def test_create_without_url(call):
@@ -108,16 +140,59 @@ def test_create_without_url(call):
 @pytest.mark.parametrize("command,cwd,branch", [
     ("git -C sub push", "/repo/sub", None),
     ("cd sub && git push", "/repo/sub", None),
+    ("(cd sub && git push)", "/repo/sub", None),
+    ("(cd sub && ls) && git push", "/repo", None),
+    ('cd "$NO_SUCH_DIR_X" && git push', "/repo", None),
     ("git push origin HEAD", "/repo", None),
     ("git push -u origin feat/x", "/repo", "feat/x"),
     ("git push origin HEAD:refs/heads/feat/x", "/repo", "feat/x"),
     ("git push origin feat/x 2>&1", "/repo", "feat/x"),
+    ('git push -u origin "$(git branch --show-current)"', "/repo", None),
 ])
 def test_where(call, command, cwd, branch):
     _, asked = call(command)
-    args, where = asked[0]
+    args, where = next(a for a in asked if a[0][0] == "gh")
     assert os.path.normpath(where) == os.path.normpath(cwd)
     assert args[3] == (branch or "--json")
+
+
+def test_cwd_is_already_moved(call):  # cd のあとの場所が cwd として渡ったとき
+    here = os.path.normpath("/repo/sub")
+    msg, asked = call("cd sub && git push", cwd=here, repos=[here])
+    assert NEW in msg and {os.path.normpath(where) for _, where in asked} == {here}
+
+
+def test_project_dir_variable(call, monkeypatch):
+    monkeypatch.setenv("CLAUDE_PROJECT_DIR", "/other")
+    _, asked = call('cd "$CLAUDE_PROJECT_DIR" && git push')
+    assert os.path.normpath(asked[0][1]) == os.path.normpath("/other")
+
+
+@pytest.mark.parametrize("command,src", [
+    ("git push", "HEAD"), ("git push origin HEAD:feat/x", "HEAD"), ("git push origin +tmp:feat/x", "tmp"), ("git push origin feat/x", "feat/x"),
+])
+def test_commit_comes_from_source(call, command, src):  # 送り先と同じ名前の、手元の古いブランチを見ない
+    _, asked = call(command)
+    assert [a[-1] for a, _ in asked if a[0] == "git"] == [src + "^{commit}"]
+
+
+def test_unknown_source_uses_github(call):  # 送り元が変数で分からないときは、GitHub の表示を使う
+    msg, asked = call('git push origin "$SHA:feat/x"')
+    assert OLD in msg and "feat/x" in asked[0][0]
+
+
+@pytest.mark.parametrize("os_name,path,want", [
+    ("nt", "/c/work/app", "C:/work/app"), ("nt", "C:\\work\\app", "C:/work/app"), ("posix", "/c/work/app", "/c/work/app"),
+])
+def test_native(monkeypatch, os_name, path, want):
+    monkeypatch.setattr(hook.os, "name", os_name)
+    got = hook.native(path)
+    monkeypatch.undo()
+    assert got == want
+
+
+def test_windows_path_in_cd():
+    assert hook.events("cd 'C:\\work\\app' && git push", "/repo")[0]["dirs"] == [os.path.normpath("C:/work/app")]
 
 
 # だれに出すか

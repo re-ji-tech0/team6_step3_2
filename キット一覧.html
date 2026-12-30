@@ -627,6 +627,7 @@ section{display:none}section.on{display:block}
 <h3>足した</h3>
 <ul>
 <li><code>scripts/run-sca.py</code> と <code>.github/workflows/sca.yml</code>：部品の一覧を変えた PR でだけ動く検査。直した版がある穴（npm は深刻度が高いものだけ）と、調べられなかったときに止める。すぐに直せない穴は <code>.github/sca-ignore.txt</code> に期限と理由を書いて外す</li>
+<li><code>.github/workflows/code-check.yml</code>・<code>.gitleaks.toml</code>・<code>.gitleaksignore</code>：どの PR でも、秘密の混ざりと、変えた <code>.py</code> の危ない書き方を調べて止める（gitleaks・ruff）。TypeScript の危ない書き方は調べない</li>
 <li>作業ルール §8：同じ直し方で 2 回失敗したら止まる。不具合は「再現するテスト → 原因と直し方の合意 → 直す」の順（<code>bug.md</code> に欄）</li>
 <li>手順書 09：AI の学習に使われない設定の確認（§1）、部品とライセンスの一覧（§10）、案件が終わったら片付けるもの（§11）</li>
 <li>要件 N-85 と総合 S-92（計算を今の Excel などと見比べる）、受入 A-90（説明なしで主な操作ができるか）</li>
@@ -634,10 +635,12 @@ section{display:none}section.on{display:block}
 <h3>変えた</h3>
 <ul>
 <li>点検 C-10・リリース前チェック R-01 の確かめ方と基準を、この検査に合わせた。手順書 01 に、Dependabot の知らせと、直す PR の自動作成をオンにするコマンドを足した</li>
+<li>点検 C-04・C-11、リリース前チェック R-03・R-04 を、「秘密とコードの検査」に合わせた。C-11 は「該当時」から「必須」に変えた</li>
 </ul>
 <h3>取り込むときに直すところ</h3>
 <ul>
 <li>GitHub の設定は引き継がれないので、手順書 01 のコマンドで Dependabot をオンにする</li>
+<li>開いている PR では、次の push から「秘密とコードの検査」が動く。見本の文字列で止まったら <code>.gitleaksignore</code> に書く</li>
 </ul>
 <h2>v1.0.0（2026-12-27）</h2>
 <p>講座用から、業務アプリ用に一本化した版。講座用の形は v0.3.0 に残っている。</p>
@@ -835,6 +838,22 @@ section{display:none}section.on{display:block}
 <td>◎ 必須</td>
 <td>パスワードを書いたファイル（.env）を誤って GitHub に上げる恐れ</td>
 <td>変えない（決まりの変更だけ）</td>
+</tr>
+<tr>
+<td>（直下）</td>
+<td><code>.gitleaks.toml</code></td>
+<td>PR の検査「秘密とコードの検査」が、何を秘密とみなすかの決まり。</td>
+<td>◎ 必須</td>
+<td>DB や Azure の接続文字列が見つからなくなる</td>
+<td>変えない（決まりの変更だけ）</td>
+</tr>
+<tr>
+<td>（直下）</td>
+<td><code>.gitleaksignore</code></td>
+<td>秘密と間違えられた見本を、1 件ずつ外す一覧。</td>
+<td>○ 推奨</td>
+<td>見本を間違えたとき、PR が止まり続ける</td>
+<td>外すときに、理由と日付を足す</td>
 </tr>
 <tr>
 <td>（直下）</td>
@@ -1411,6 +1430,14 @@ section{display:none}section.on{display:block}
 <td>部品の一覧を変えた PR で、使う部品に既知の穴が無いかを調べる（<code>scripts/run-sca.py</code>）。</td>
 <td>◎ 必須</td>
 <td>穴のある部品に気づかずマージする恐れ</td>
+<td>変えない（決まりの変更だけ）</td>
+</tr>
+<tr>
+<td>workflows</td>
+<td><code>code-check.yml</code></td>
+<td>PR が出るたびに、秘密が混ざっていないかと、変えた <code>.py</code> に危ない書き方が無いかを調べる。</td>
+<td>◎ 必須</td>
+<td>フックを入れ忘れた人の秘密が、気づかれずに入る恐れ</td>
 <td>変えない（決まりの変更だけ）</td>
 </tr>
 <tr>
@@ -2973,7 +3000,7 @@ section{display:none}section.on{display:block}
 <td>C-04</td>
 <td>秘密情報</td>
 <td>キー・パスワードがコード・ログ・画面・Git に無い</td>
-<td><code>git grep</code>、pre-commit（<code>.githooks</code>）</td>
+<td><code>git grep</code>、pre-commit（<code>.githooks</code>）、PR の検査「秘密とコードの検査」</td>
 <td>何も出ない</td>
 <td>必須</td>
 </tr>
@@ -3029,9 +3056,9 @@ section{display:none}section.on{display:block}
 <td>C-11</td>
 <td>コードの静的検査（SAST）</td>
 <td>コードに危ない書き方が無い</td>
-<td>PM が選んだ解析ツール（非公開リポジトリでは、無料で使えるかを先に確かめる）</td>
-<td>高い深刻度が 0 件</td>
-<td>該当時（ツールが使える）</td>
+<td>Python は、PR の検査「秘密とコードの検査」が、変えた <code>.py</code> を自動で調べる。TypeScript など、ほかの言語は調べないので、PM が選んだ解析ツールか人のレビューで見る</td>
+<td>検査が合格。外した行（<code># noqa: &lt;番号&gt; &lt;理由&gt;</code>）に理由がある</td>
+<td>必須</td>
 </tr>
 <tr>
 <td>C-12</td>
@@ -3291,14 +3318,14 @@ section{display:none}section.on{display:block}
 <td>R-03</td>
 <td>初回</td>
 <td>秘密（キー・パスワード・接続文字列）がコードに無い</td>
-<td>pre-commit（<code>.githooks</code>）と <code>git grep</code>（C-04）</td>
+<td>pre-commit（<code>.githooks</code>）・<code>git grep</code>（C-04）と、PR の「秘密とコードの検査」の結果</td>
 <td>何も出ない</td>
 </tr>
 <tr>
 <td>R-04</td>
 <td>初回</td>
 <td>同じ名前の関数が二重に定義されていない（AI は直さずに新しい関数を足すことがある）</td>
-<td>Python は <code>ruff check --select F811 .</code>、TypeScript は ESLint の <code>no-redeclare</code></td>
+<td>Python は PR の「秘密とコードの検査」が見る。TypeScript は ESLint の <code>no-redeclare</code></td>
 <td>0 件</td>
 </tr>
 <tr>
@@ -3876,6 +3903,7 @@ section{display:none}section.on{display:block}
    - フック：<code>.githooks/</code>・フックが呼ぶ <code>scripts/*.py</code>（<code>guard-worktree-remove.py</code>・<code>collect-mistake.py</code>・<code>require-report-before-stop.py</code>）
    - IDOR のテストの動かし方：<code>scripts/run-idor-tests.py</code>
    - 部品の検査の動かし方と除外の一覧：<code>scripts/run-sca.py</code>・<code>.github/sca-ignore.txt</code>
+   - 秘密の検査の決まりと除外の一覧：<code>.gitleaks.toml</code>・<code>.gitleaksignore</code>
    - 定期実行の指示：<code>scripts/scheduled/</code>・<code>01_ナレッジ/weekly-digest-prompt.md</code>（ルーチンが main のものを毎回読む）
    - <code>.github/workflows/</code>。ただし <code>dashboard-*.yml</code> は除く。除いたものでも、次のどれかがあれば対象にする<ul>
 <li><code>permissions</code> に <code>write</code>（<code>write-all</code> を含む）がある、または <code>permissions</code> の指定がないジョブがある</li>
@@ -4294,6 +4322,7 @@ AI がエラーを<strong>意味で束ね</strong>、原因・直し方まで記
 <li>Secret scanning と push protection を有効化（無料プランの <code>private</code> では使えない）</li>
 <li>Dependabot alerts（部品に穴が見つかったときの知らせ）と Dependabot security updates（穴を直す PR の自動作成）を有効化（無料）。<strong>「Use this template」で作ったリポジトリには設定が引き継がれないので、作った日に入れる</strong>：<code>gh api -X PUT repos/&lt;owner&gt;/&lt;repo&gt;/vulnerability-alerts</code> と <code>gh api -X PUT repos/&lt;owner&gt;/&lt;repo&gt;/automated-security-fixes</code>。確かめ方：<code>gh api repos/&lt;owner&gt;/&lt;repo&gt;/automated-security-fixes</code> が <code>"enabled":true</code>。自動で届いた PR も、テストの合格を見てから人がマージする</li>
 <li>部品の一覧（<code>requirements*.txt</code>・<code>package-lock.json</code> など）を変えた PR では、検査「部品の検査」が自動で動く。止まったら部品の版を上げる。すぐに上げられないときは <code>.github/sca-ignore.txt</code> に期限と理由を書く。部品の名前と版は PyPI・npm に送られるので、社内だけの部品を使う案件は、先に PM に確かめる</li>
+<li>どの PR でも、検査「秘密とコードの検査」が自動で動く。秘密らしき文字列と、変えた <code>.py</code> の危ない書き方（SQL の文字列つなぎ・弱い暗号・同じ名前の関数の二重定義など）で止まる。<strong>本物の秘密なら、消す前に <code>06_秘密が漏れたときの手順.md</code> で取り替える。</strong> 見本の文字列なら <code>.gitleaksignore</code> に、危なくないと確かめた書き方ならその行に <code># noqa: &lt;番号&gt; &lt;理由&gt;</code> を書いて外す。調べるのは GitHub の中だけで、コードを外のサービスに送らない</li>
 <li>Actions の <code>GITHUB_TOKEN</code> は読み取りのみ。外部からの PR でワークフローを動かすときは毎回承認が必要</li>
 <li>ラベル: <code>needs-human</code>・<code>ai-review:doing</code>・<code>ai-approved</code>・<code>design-change</code></li>
 </ul>

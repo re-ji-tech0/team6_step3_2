@@ -42,7 +42,7 @@ jobs:
           # 人や Claude が付けた needs-human を勝手に外さない
           sync-labels: false
       # labeler は変えた後の名前しか見ない。対象のファイルを別の名前に変える PR のために、変える前の名前も同じ一覧に当てはめる。
-      # bash の * は / にも当たるので、labeler より広めに当たる（付けすぎる側にずれる）
+      # bash の * は / にも当たるので、labeler より広めに当たる。! の行では、下のフォルダのファイルまで除外する側にずれる
       - name: 名前を変える前のファイルも一覧に当てはめる
         run: |
           set -o pipefail
@@ -126,6 +126,10 @@ jobs:
           ] | .[]
           JQ
 
+          # 一覧は先に変数へ取る（ループに直接つなぐと、取れなくても「問題なし」で終わってしまう）
+          files="$(gh api "repos/$REPO/pulls/$PR_NUMBER/files" --paginate \
+            --jq '.[] | [.status, .filename, (.previous_filename // "")] | @tsv')"
+
           problems=""
           while IFS=$'\t' read -r status path prev; do
             [ -z "$path" ] && continue
@@ -141,11 +145,14 @@ jobs:
               problems="${problems}- \`$path\`: YAML として読めません\n"
               continue
             fi
+            if ! msgs="$(printf '%s' "$json" | jq -r -f "$RUNNER_TEMP/guard.jq")"; then
+              problems="${problems}- \`$path\`: 権限を調べられません\n"
+              continue
+            fi
             while IFS= read -r msg; do
               [ -n "$msg" ] && problems="${problems}- \`$path\`: ${msg}\n"
-            done < <(printf '%s' "$json" | jq -r -f "$RUNNER_TEMP/guard.jq")
-          done < <(gh api "repos/$REPO/pulls/$PR_NUMBER/files" --paginate \
-                     --jq '.[] | [.status, .filename, (.previous_filename // "")] | @tsv')
+            done <<< "$msgs"
+          done <<< "$files"
 
           marker='<!-- dashboard-workflow-guard -->'
           existing="$(gh api "repos/$REPO/issues/$PR_NUMBER/comments" --paginate \

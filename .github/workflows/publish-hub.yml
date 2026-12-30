@@ -11,9 +11,11 @@ on:
     types: [opened, edited, closed, reopened, assigned, unassigned, milestoned, demilestoned, deleted]
   milestone:
     types: [created, edited, closed, opened, deleted]
-  # レビュー待ちの PR を載せるため。main のコードで動く。PR のコードは取り出さない（checkout に ref を書かない）
-  pull_request_target:
-    types: [opened, reopened, ready_for_review, converted_to_draft, review_requested, closed]
+  # レビュー待ちの PR を載せるため。PR が動くと hub-pr-signal.yml が合図を出し、それが終わるとここが動く
+  # main のコードで動く。PR のコードは取り出さない（checkout に ref を書かない）
+  workflow_run:
+    workflows: ["PR の動きをハブに知らせる"]
+    types: [completed]
   schedule:
     - cron: "0 21 * * *" # 日本時間の毎朝 6:00
   workflow_dispatch:

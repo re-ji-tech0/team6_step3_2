@@ -666,7 +666,7 @@ section{display:none}section.on{display:block}
 <ul>
 <li>点検 C-10・リリース前チェック R-01 の確かめ方と基準を、この検査に合わせた。手順書 01 に、Dependabot の知らせと、直す PR の自動作成をオンにするコマンドを足した</li>
 <li>点検 C-04・C-11、リリース前チェック R-03・R-04 を、「秘密とコードの検査」に合わせた。C-11 は「該当時」から「必須」に変えた</li>
-<li>PR レビュー規定 §3-4 と <code>.github/labeler.yml</code>：抜けていた 4 本のフック（<code>guard-production.py</code> など）と <code>.claude/production-hosts.txt</code> だけを変えた PR にも、<code>needs-human</code> が付くようにした。ラベルの検査は、マージ先のブランチの <code>labeler.yml</code> を使う（一覧から行を消す PR にもラベルが付く）</li>
+<li>PR レビュー規定 §3-4 と <code>.github/labeler.yml</code>：抜けていた 4 本のフック（<code>guard-production.py</code> など）と <code>.claude/production-hosts.txt</code> だけを変えた PR にも、<code>needs-human</code> が付くようにした。ラベルの検査は、マージ先のブランチの <code>labeler.yml</code> を使う（一覧から行を消す PR にもラベルが付く）。対象のファイルの名前を変える PR と、マージ先のブランチを後から変えた PR も調べる</li>
 </ul>
 <h3>取り込むときに直すところ</h3>
 <ul>
@@ -4015,7 +4015,7 @@ section{display:none}section.on{display:block}
 <li><strong>判定が「合格」でない PR は、<code>ai-approved</code> が付いていてもマージしない。</strong> 直して合格にするか、直さずに進めるかを決める。直さずに進めてよいかは PM が決め、理由を PR のコメントに残す。残したあとは、§3〜§5 の承認を受けてマージする。</li>
 </ul>
 <h2>3. 人に回す条件（Claude は承認しない → <code>needs-human</code>）</h2>
-<p>次のどれか1つでも当てはまれば、承認せずに <code>needs-human</code> を付け、理由をコメントに書く。</p>
+<p>次のどれか1つでも当てはまれば、承認せずに <code>needs-human</code> を付け、理由をコメントに書く。ファイルの名前を変える PR は、変える前の名前でも見る。</p>
 <ol>
 <li><strong>5文書を変えている</strong>: <code>02_プロジェクト/*/</code> の 要求定義書・要件定義書・基本設計書・詳細設計書・4 つのテスト仕様書・テスト計画（<code>.github/labeler.yml</code> の §3-1）。</li>
 <li><strong>5文書を変える必要があるのに変えていない</strong>: 実装が仕様と食い違う、仕様に書かれていない動きを足している。</li>

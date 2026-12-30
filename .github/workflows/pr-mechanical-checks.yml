@@ -18,8 +18,8 @@ permissions: {}
 jobs:
   labeler:
     name: 要人判断パスのラベル
-    # edited（本文の編集）ではパスは変わらない
-    if: github.event.action != 'edited'
+    # edited（本文の編集）ではパスは変わらない。ただし、マージ先のブランチを変えたときは差分が変わるので調べる
+    if: github.event.action != 'edited' || github.event.changes.base != null
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -28,6 +28,7 @@ jobs:
       GH_TOKEN: ${{ github.token }}
       REPO: ${{ github.repository }}
       BASE_REF: ${{ github.event.pull_request.base.ref }}
+      PR_NUMBER: ${{ github.event.pull_request.number }}
     steps:
       # labeler は、手元にファイルが無いと PR の側の設定を読む。それだと、一覧から行を消す PR にラベルが付かない。
       # そのため、マージ先のブランチの設定を先に取り寄せて使う（取れなければ、このジョブを失敗にする）
@@ -40,11 +41,48 @@ jobs:
           configuration-path: labeler-base.yml
           # 人や Claude が付けた needs-human を勝手に外さない
           sync-labels: false
+      # labeler は変えた後の名前しか見ない。対象のファイルを別の名前に変える PR のために、変える前の名前も同じ一覧に当てはめる。
+      # bash の * は / にも当たるので、labeler より広めに当たる（付けすぎる側にずれる）
+      - name: 名前を変える前のファイルも一覧に当てはめる
+        run: |
+          set -o pipefail
+          olds="$(gh api "repos/$REPO/pulls/$PR_NUMBER/files" --paginate \
+            --jq '.[] | select(.status == "renamed") | .previous_filename')"
+          [ -n "$olds" ] || { echo "名前を変えたファイルはありません"; exit 0; }
+          # 1 行に 1 組。はじめの列が当てはめ方（any-glob… はどれか 1 つ、all-globs… は全部）
+          rules="$(yq -o=json '.' labeler-base.yml \
+            | jq -r '.["needs-human"][]["changed-files"][] | to_entries[] | [.key] + ([.value] | flatten) | @tsv')"
+          [ -n "$rules" ] || { echo "::error::labeler.yml から一覧を読めません"; exit 1; }
+          match() {  # $1=ファイル名 $2=パターン（! で始まれば「当たらない」）
+            case "$2" in
+              '!'*) [[ "$1" != ${2#!} ]] ;;
+              *) [[ "$1" == $2 ]] ;;
+            esac
+          }
+          found=""
+          while IFS= read -r old; do
+            while IFS=$'\t' read -r -a rule; do
+              hits=0
+              for glob in "${rule[@]:1}"; do
+                if match "$old" "$glob"; then hits=$((hits + 1)); fi
+              done
+              case "${rule[0]}" in
+                any-glob-to-any-file) [ "$hits" -gt 0 ] || continue ;;
+                all-globs-to-any-file) [ "$hits" -eq $((${#rule[@]} - 1)) ] || continue ;;
+                *) echo "::error::知らない当てはめ方です: ${rule[0]}"; exit 1 ;;
+              esac
+              found="${found}${old}"$'\n'
+              break
+            done <<< "$rules"
+          done <<< "$olds"
+          [ -n "$found" ] || { echo "変える前の名前に、対象のファイルはありません"; exit 0; }
+          printf '対象のファイルの名前を変えています:\n%s' "$found"
+          gh api -X POST "repos/$REPO/issues/$PR_NUMBER/labels" -f 'labels[]=needs-human' >/dev/null
 
   dashboard-workflow-guard:
     name: dashboard-*.yml の権限
     # dashboard-*.yml は labeler の例外（規定 §5）。例外の悪用を防ぐため、中身の権限をここで調べる
-    if: github.event.action != 'edited'
+    if: github.event.action != 'edited' || github.event.changes.base != null
     runs-on: ubuntu-latest
     permissions:
       contents: read

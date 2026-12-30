@@ -25,7 +25,7 @@
 
 - 点検 C-10・リリース前チェック R-01 の確かめ方と基準を、この検査に合わせた。手順書 01 に、Dependabot の知らせと、直す PR の自動作成をオンにするコマンドを足した
 - 点検 C-04・C-11、リリース前チェック R-03・R-04 を、「秘密とコードの検査」に合わせた。C-11 は「該当時」から「必須」に変えた
-- PR レビュー規定 §3-4 と `.github/labeler.yml`：抜けていた 4 本のフック（`guard-production.py` など）と `.claude/production-hosts.txt` だけを変えた PR にも、`needs-human` が付くようにした。ラベルの検査は、マージ先のブランチの `labeler.yml` を使う（一覧から行を消す PR にもラベルが付く）
+- PR レビュー規定 §3-4 と `.github/labeler.yml`：抜けていた 4 本のフック（`guard-production.py` など）と `.claude/production-hosts.txt` だけを変えた PR にも、`needs-human` が付くようにした。ラベルの検査は、マージ先のブランチの `labeler.yml` を使う（一覧から行を消す PR にもラベルが付く）。対象のファイルの名前を変える PR と、マージ先のブランチを後から変えた PR も調べる
 
 ### 取り込むときに直すところ
 

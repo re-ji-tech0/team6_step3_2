@@ -649,8 +649,8 @@ section{display:none}section.on{display:block}
 <li>1 つの版に「足した」「変えた」「消した」を 1〜3 行ずつ書きます。使う人が、自分のリポジトリに取り込むかを決められるように、何が変わったかと、どのファイルかを書きます。</li>
 <li>公開した日は、GitHub の Release を作った日に書きます。まだ出していない版は「未公開」と書きます。</li>
 </ul>
-<h2>v1.1.0（未公開）</h2>
-<p>使う部品（ライブラリ）の既知の穴を、PR のときに自動で調べるようにした版。デジタル庁「AI駆動開発実践ガイドブック」（DS-930）の全ページと見比べ、足りない決まりも足した。</p>
+<h2>v1.1.0（2026-12-30）</h2>
+<p>使う部品（ライブラリ）の既知の穴・秘密の混ざり・Python の危ない書き方を、PR のときに自動で調べるようにした版。デジタル庁「AI駆動開発実践ガイドブック」（DS-930）の全ページと見比べ、足りない決まりも足した。AI が作った PR を、マージの前に Kurosu が検証する決まりと、検証の開始を知らせるフックも足した。</p>
 <h3>足した</h3>
 <ul>
 <li><code>scripts/run-sca.py</code> と <code>.github/workflows/sca.yml</code>：部品の一覧を変えた PR でだけ動く検査。直した版がある穴（npm は深刻度が高いものだけ）と、調べられなかったときに止める。すぐに直せない穴は <code>.github/sca-ignore.txt</code> に期限と理由を書いて外す</li>
@@ -678,6 +678,7 @@ section{display:none}section.on{display:block}
 <ul>
 <li>GitHub の設定は引き継がれないので、手順書 01 のコマンドで Dependabot をオンにする</li>
 <li>開いている PR では、次の push から「秘密とコードの検査」が動く。見本の文字列で止まったら <code>.gitleaksignore</code> に書く</li>
+<li>進行中の案件は、計算があるなら N-85 と S-92 を、受入テストの前に A-90 を足す</li>
 <li><code>.claude/settings.json</code> に <code>PostToolUse</code> のフックが 1 つ増えた。自分のリポジトリで設定を変えているなら、この部分を足す</li>
 <li>AI レビューのルーチンを登録済みなら、<code>review-routine-prompt.md</code> の新しい内容が使われているかを確かめる</li>
 <li><code>dashboard-*.yml</code> を自分でマージしていたなら、これからはほかのメンバーの承認が要る。<code>main</code> の保護で「dashboard-*.yml の権限」を必須の検査にしているなら、外す（検査が無くなり、マージできなくなるため）</li>

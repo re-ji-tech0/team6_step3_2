@@ -129,9 +129,28 @@ def blank_before_tables(text):
     return "\n".join(out)
 
 
+def blank_before_lists(text):
+    # GitHub は段落のすぐ後の一覧も一覧にするが、markdown ライブラリは空行が要る
+    out, prev, in_list, in_fence = [], "", False, False
+    for line in text.split("\n"):
+        if line.lstrip().startswith("```"):
+            in_fence = not in_fence
+        elif not in_fence:
+            if not line.strip():
+                in_list = False
+            elif re.match(r"([-*+]|1\.) ", line):
+                if prev.strip() and not in_list:
+                    out.append("")
+                in_list = True
+        out.append(line)
+        prev = line
+    return "\n".join(out)
+
+
 def render(text):
-    md = markdown.Markdown(extensions=["tables", "fenced_code", "sane_lists"])
-    return md.convert(blank_before_tables(strip_front_matter(text)))
+    # tab_length=2: 2 文字下げた一覧も、GitHub と同じく一段下の一覧にする
+    md = markdown.Markdown(extensions=["tables", "fenced_code", "sane_lists"], tab_length=2)
+    return md.convert(blank_before_lists(blank_before_tables(strip_front_matter(text))))
 
 
 def main():

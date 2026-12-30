@@ -116,8 +116,9 @@ jobs:
             (if ([.permissions] + [(.jobs // {})[] | .permissions] | map(select(. != null)) | map(haswrite) | any)
              then "`write` / `write-all` の権限があります" else empty end),
             # 式（二重波括弧の中）で secrets を参照している（secrets.GITHUB_TOKEN だけは除く）。
-            # secrets[...] や toJSON(secrets) のような形も含める。式の外の文字列（name: など）は見ない
-            (if ([.. | strings | match("\\$\\{\\{(.*?)\\}\\}"; "g") | .captures[0].string
+            # secrets[...] や toJSON(secrets) のような形も含める。式の外の文字列（name: など）は見ない。
+            # 式の途中に改行や閉じ括弧の文字列があっても見落とさないよう、最初の式の始まりから最後の式の終わりまでをまとめて見る
+            (if ([.. | strings | match("\\$\\{\\{([\\s\\S]*)\\}\\}"; "g") | .captures[0].string
                   | select(test("(?i)\\bsecrets\\b(?!\\s*\\.\\s*github_token\\b)"))] | length > 0)
              then "`secrets` を参照しています（`secrets.GITHUB_TOKEN` 以外）" else empty end),
             # `secrets: inherit` や `secrets:` の指定（呼び出す workflow へシークレットを渡す）
@@ -139,6 +140,12 @@ jobs:
             if [ "$status" = "renamed" ]; then
               case "$prev" in .github/workflows/dashboard-*.yml) ;; *) problems="${problems}- \`$path\`: dashboard-*.yml 以外（\`$prev\`）からの改名です\n" ;; esac
             fi
+            # % ? # などが入った名前は、下の URL で別のファイルを指してしまう。中身を調べずに人へ回す
+            case "${path#.github/workflows/}" in
+              *[!A-Za-z0-9._-]*)
+                problems="${problems}- \`$path\`: 名前に英数字と . _ - 以外が入っています\n"
+                continue ;;
+            esac
             tmp="$(mktemp)"
             gh api -H "Accept: application/vnd.github.raw" "repos/$HEAD_REPO/contents/$path?ref=$HEAD_SHA" > "$tmp"
             if ! json="$(yq -o=json '.' "$tmp")"; then

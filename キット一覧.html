@@ -620,6 +620,20 @@ section{display:none}section.on{display:block}
 <li>1 つの版に「足した」「変えた」「消した」を 1〜3 行ずつ書きます。使う人が、自分のリポジトリに取り込むかを決められるように、何が変わったかと、どのファイルかを書きます。</li>
 <li>公開した日は、GitHub の Release を作った日に書きます。まだ出していない版は「未公開」と書きます。</li>
 </ul>
+<h2>v1.1.0（未公開）</h2>
+<p>使う部品（ライブラリ）の既知の穴を、PR のときに自動で調べるようにした版。</p>
+<h3>足した</h3>
+<ul>
+<li><code>scripts/run-sca.py</code> と <code>.github/workflows/sca.yml</code>：部品の一覧を変えた PR でだけ動く検査。直した版がある穴（npm は深刻度が高いものだけ）と、調べられなかったときに止める。すぐに直せない穴は <code>.github/sca-ignore.txt</code> に期限と理由を書いて外す</li>
+</ul>
+<h3>変えた</h3>
+<ul>
+<li>点検 C-10・リリース前チェック R-01 の確かめ方と基準を、この検査に合わせた。手順書 01 に、Dependabot の知らせと、直す PR の自動作成をオンにするコマンドを足した</li>
+</ul>
+<h3>取り込むときに直すところ</h3>
+<ul>
+<li>GitHub の設定は引き継がれないので、手順書 01 のコマンドで Dependabot をオンにする</li>
+</ul>
 <h2>v1.0.0（2026-12-27）</h2>
 <p>講座用から、業務アプリ用に一本化した版。講座用の形は v0.3.0 に残っている。</p>
 <h3>足した</h3>
@@ -1363,6 +1377,14 @@ section{display:none}section.on{display:block}
 <td>変えない（決まりの変更だけ）</td>
 </tr>
 <tr>
+<td>（直下）</td>
+<td><code>sca-ignore.txt</code></td>
+<td>部品の検査で、すぐに直せない穴を期限つきで外す一覧。</td>
+<td>○ 推奨</td>
+<td>直せない穴があると、PR が止まり続ける</td>
+<td>外すときに、期限と理由を足す</td>
+</tr>
+<tr>
 <td>workflows</td>
 <td><code>pr-mechanical-checks.yml</code></td>
 <td>PR が出るたびに GitHub が自動で動かすチェックの設定。上の札付けなどをここから動かす。</td>
@@ -1376,6 +1398,14 @@ section{display:none}section.on{display:block}
 <td>PR が出るたびに、IDOR のテスト（他人のデータに触れないか）を動かす（<code>scripts/run-idor-tests.py</code>）。</td>
 <td>◎ 必須</td>
 <td>直した穴が戻っても気づかずマージする恐れ</td>
+<td>変えない（決まりの変更だけ）</td>
+</tr>
+<tr>
+<td>workflows</td>
+<td><code>sca.yml</code></td>
+<td>部品の一覧を変えた PR で、使う部品に既知の穴が無いかを調べる（<code>scripts/run-sca.py</code>）。</td>
+<td>◎ 必須</td>
+<td>穴のある部品に気づかずマージする恐れ</td>
 <td>変えない（決まりの変更だけ）</td>
 </tr>
 <tr>
@@ -1526,6 +1556,22 @@ section{display:none}section.on{display:block}
 <td>◎ 必須</td>
 <td>PR の検査「IDOR のテスト」が動かない</td>
 <td>変えない（決まりの変更だけ）</td>
+</tr>
+<tr>
+<td>（直下）</td>
+<td><code>run-sca.py</code></td>
+<td>使う部品に既知の穴が無いかを調べる。直した版がある穴と、調べられなかったときは不合格にする。</td>
+<td>◎ 必須</td>
+<td>PR の検査「部品の検査」が動かない</td>
+<td>変えない（決まりの変更だけ）</td>
+</tr>
+<tr>
+<td>（直下）</td>
+<td><code>test_run_sca.py</code></td>
+<td>上の道具のテスト。止めるもの・知らせるもの・除外の期限を確かめる。</td>
+<td>○ 推奨</td>
+<td>道具を直したときに、壊れても気づけない</td>
+<td>変えない</td>
 </tr>
 <tr>
 <td>（直下）</td>
@@ -2947,8 +2993,8 @@ section{display:none}section.on{display:block}
 <td>C-10</td>
 <td>部品の既知の穴（SCA）</td>
 <td>使うライブラリに既知の脆弱性が無い</td>
-<td><code>pip-audit</code>・<code>npm audit</code> など</td>
-<td>高い深刻度が 0 件</td>
+<td>部品の一覧を変えた PR では自動で動く（「部品の検査」）。本物のデータを入れる前は、後から見つかった穴を見るため <code>python scripts/run-sca.py</code> を動かし、Dependabot alerts も見る</td>
+<td>「✗」が 0 件（直した版がある穴。npm は深刻度が高いものだけ）。「△」と除外中は、使い方に影響しないかを人が見て、理由を書いた</td>
 <td>必須</td>
 </tr>
 <tr>
@@ -3210,8 +3256,8 @@ section{display:none}section.on{display:block}
 <td>R-01</td>
 <td>足したとき</td>
 <td>AI が足したライブラリが実在し、廃止予定でない。ライセンスと既知の穴に問題が無い</td>
-<td>依存ファイルの差分を見て、PyPI・npm のページで名前・作者・最後の更新日・ライセンスを見る。<code>pip-audit</code>・<code>npm audit</code> を動かす</td>
-<td>全部が実在し、名前の似た別物でない。分からないライセンスは PM が確かめた。高い深刻度が 0 件</td>
+<td>依存ファイルの差分を見て、PyPI・npm のページで名前・作者・最後の更新日・ライセンスを見る。PR の「部品の検査」（<code>scripts/run-sca.py</code>）の結果を見る</td>
+<td>全部が実在し、名前の似た別物でない。分からないライセンスは PM が確かめた。「部品の検査」が合格</td>
 </tr>
 <tr>
 <td>R-03</td>
@@ -3794,6 +3840,7 @@ section{display:none}section.on{display:block}
    - GitHub の型とラベル：<code>.github/ISSUE_TEMPLATE/</code>・<code>.github/pull_request_template.md</code>・<code>.github/labeler.yml</code>
    - フック：<code>.githooks/</code>・フックが呼ぶ <code>scripts/*.py</code>（<code>guard-worktree-remove.py</code>・<code>collect-mistake.py</code>・<code>require-report-before-stop.py</code>）
    - IDOR のテストの動かし方：<code>scripts/run-idor-tests.py</code>
+   - 部品の検査の動かし方と除外の一覧：<code>scripts/run-sca.py</code>・<code>.github/sca-ignore.txt</code>
    - 定期実行の指示：<code>scripts/scheduled/</code>・<code>01_ナレッジ/weekly-digest-prompt.md</code>（ルーチンが main のものを毎回読む）
    - <code>.github/workflows/</code>。ただし <code>dashboard-*.yml</code> は除く。除いたものでも、次のどれかがあれば対象にする<ul>
 <li><code>permissions</code> に <code>write</code>（<code>write-all</code> を含む）がある、または <code>permissions</code> の指定がないジョブがある</li>
@@ -4209,7 +4256,9 @@ AI がエラーを<strong>意味で束ね</strong>、原因・直し方まで記
 <li>マージの方法は squash だけ。Settings → General → Pull Requests で「Allow merge commits」と「Allow rebase merging」を外し、「Allow squash merging」の既定の文を「Pull request title and commit details」にする（無料プランの <code>private</code> でも設定できる。ルールセットが入らなくても、ここで squash だけにできる）。確かめ方：<code>gh api repos/&lt;owner&gt;/&lt;repo&gt; -q '.allow_squash_merge,.allow_merge_commit,.allow_rebase_merge'</code> が <code>true false false</code></li>
 <li>マージ後に作業ブランチを自動削除（Settings → General → Pull Requests の「Automatically delete head branches」）。確かめ方：<code>gh api repos/&lt;owner&gt;/&lt;repo&gt; -q .delete_branch_on_merge</code> が <code>true</code></li>
 <li>手元のブランチは自動では消えない。squash で入ったブランチは <code>git branch -d</code> では「マージされていない」と出るので、GitHub で PR が Merged になっているのを確かめてから <code>git branch -D &lt;ブランチ名&gt;</code> で消す。<code>git fetch --prune</code> で、GitHub で消えたブランチの印も消す</li>
-<li>Secret scanning と push protection、Dependabot alerts を有効化</li>
+<li>Secret scanning と push protection を有効化（無料プランの <code>private</code> では使えない）</li>
+<li>Dependabot alerts（部品に穴が見つかったときの知らせ）と Dependabot security updates（穴を直す PR の自動作成）を有効化（無料）。<strong>「Use this template」で作ったリポジトリには設定が引き継がれないので、作った日に入れる</strong>：<code>gh api -X PUT repos/&lt;owner&gt;/&lt;repo&gt;/vulnerability-alerts</code> と <code>gh api -X PUT repos/&lt;owner&gt;/&lt;repo&gt;/automated-security-fixes</code>。確かめ方：<code>gh api repos/&lt;owner&gt;/&lt;repo&gt;/automated-security-fixes</code> が <code>"enabled":true</code>。自動で届いた PR も、テストの合格を見てから人がマージする</li>
+<li>部品の一覧（<code>requirements*.txt</code>・<code>package-lock.json</code> など）を変えた PR では、検査「部品の検査」が自動で動く。止まったら部品の版を上げる。すぐに上げられないときは <code>.github/sca-ignore.txt</code> に期限と理由を書く。部品の名前と版は PyPI・npm に送られるので、社内だけの部品を使う案件は、先に PM に確かめる</li>
 <li>Actions の <code>GITHUB_TOKEN</code> は読み取りのみ。外部からの PR でワークフローを動かすときは毎回承認が必要</li>
 <li>ラベル: <code>needs-human</code>・<code>ai-review:doing</code>・<code>ai-approved</code>・<code>design-change</code></li>
 </ul>

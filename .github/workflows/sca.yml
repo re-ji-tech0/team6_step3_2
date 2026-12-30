@@ -1,0 +1,36 @@
+# 使う部品に既知の穴が無いかを調べる（SCA）。部品の一覧を変えた PR でだけ動く
+# 部品の用意で外のコードが動くことがあるので、シークレットは渡さず、権限は読み取りだけにする
+name: 部品の検査
+
+on:
+  pull_request:
+    paths:
+      - '**/requirements*.txt'
+      - '**/package.json'
+      - '**/package-lock.json'
+      - '**/uv.lock'
+      - '**/poetry.lock'
+      - '**/Pipfile.lock'
+      - '**/yarn.lock'
+      - '**/pnpm-lock.yaml'
+      - '.github/sca-ignore.txt'
+      - '.github/workflows/sca.yml'
+      - 'scripts/run-sca.py'
+
+permissions:
+  contents: read
+
+jobs:
+  sca:
+    name: 部品の検査
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.11'
+      - run: python -m pip install -q pip-audit==2.10.1
+      - run: python scripts/run-sca.py

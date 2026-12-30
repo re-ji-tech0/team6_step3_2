@@ -18,7 +18,10 @@
 - マージの方法は squash だけ。Settings → General → Pull Requests で「Allow merge commits」と「Allow rebase merging」を外し、「Allow squash merging」の既定の文を「Pull request title and commit details」にする（無料プランの `private` でも設定できる。ルールセットが入らなくても、ここで squash だけにできる）。確かめ方：`gh api repos/<owner>/<repo> -q '.allow_squash_merge,.allow_merge_commit,.allow_rebase_merge'` が `true false false`
 - マージ後に作業ブランチを自動削除（Settings → General → Pull Requests の「Automatically delete head branches」）。確かめ方：`gh api repos/<owner>/<repo> -q .delete_branch_on_merge` が `true`
 - 手元のブランチは自動では消えない。squash で入ったブランチは `git branch -d` では「マージされていない」と出るので、GitHub で PR が Merged になっているのを確かめてから `git branch -D <ブランチ名>` で消す。`git fetch --prune` で、GitHub で消えたブランチの印も消す
-- Secret scanning と push protection、Dependabot alerts を有効化
+- Secret scanning と push protection を有効化（無料プランの `private` では使えない）
+- Dependabot alerts（部品に穴が見つかったときの知らせ）と Dependabot security updates（穴を直す PR の自動作成）を有効化（無料）。**「Use this template」で作ったリポジトリには設定が引き継がれないので、作った日に入れる**：`gh api -X PUT repos/<owner>/<repo>/vulnerability-alerts` と `gh api -X PUT repos/<owner>/<repo>/automated-security-fixes`。確かめ方：`gh api repos/<owner>/<repo>/automated-security-fixes` が `"enabled":true`。自動で届いた PR も、テストの合格を見てから人がマージする
+- 部品の一覧（`requirements*.txt`・`package-lock.json` など）を変えた PR では、検査「部品の検査」が自動で動く。止まったら部品の版を上げる。すぐに上げられないときは `.github/sca-ignore.txt` に期限と理由を書く。部品の名前と版は PyPI・npm に送られるので、社内だけの部品を使う案件は、先に PM に確かめる
+- どの PR でも、検査「秘密とコードの検査」が自動で動く。秘密らしき文字列と、変えた `.py` の危ない書き方（SQL の文字列つなぎ・弱い暗号・同じ名前の関数の二重定義など）で止まる。**本物の秘密なら、消す前に `06_秘密が漏れたときの手順.md` で取り替える。** 見本の文字列なら `.gitleaksignore` に、危なくないと確かめた書き方ならその行に `# noqa: <番号> <理由>` を書いて外す。調べるのは GitHub の中だけで、コードを外のサービスに送らない
 - Actions の `GITHUB_TOKEN` は読み取りのみ。外部からの PR でワークフローを動かすときは毎回承認が必要
 - ラベル: `needs-human`・`ai-review:doing`・`ai-approved`・`design-change`
 

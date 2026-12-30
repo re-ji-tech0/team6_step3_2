@@ -1,0 +1,44 @@
+# 秘密の混ざりと、Python の危ない書き方を調べる。シークレットは渡さず、権限は読み取りだけにする
+name: 秘密とコードの検査
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: code-check-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  code-check:
+    name: 秘密とコードの検査
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      BASE: ${{ github.event.pull_request.base.sha }}
+      HEAD: ${{ github.event.pull_request.head.sha }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: 秘密が混ざっていないか（この PR のコミットだけ）
+        run: |
+          curl -sSfL -o "$RUNNER_TEMP/gitleaks.tar.gz" https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz
+          echo "551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb  $RUNNER_TEMP/gitleaks.tar.gz" | sha256sum -c -
+          tar -xzf "$RUNNER_TEMP/gitleaks.tar.gz" -C "$RUNNER_TEMP" gitleaks
+          "$RUNNER_TEMP/gitleaks" git --redact --verbose --no-banner --log-opts="$BASE..$HEAD" . || {
+            echo "::error::秘密らしき文字列があります。本物なら、消す前に 03_手順書/06_秘密が漏れたときの手順.md で取り替えます。見本なら .gitleaksignore に理由と Fingerprint を書いて外します"
+            exit 1
+          }
+      - name: Python の危ない書き方が無いか（変えた .py だけ）
+        run: |
+          git diff -z --name-only --diff-filter=ACMR "$BASE...$HEAD" -- '*.py' > "$RUNNER_TEMP/py.txt"
+          [ -s "$RUNNER_TEMP/py.txt" ] || { echo "変えた .py はありません"; exit 0; }
+          pipx install -q ruff==0.17.8
+          # 知らせるだけ（止めない）：テストの assert（S101）を除く、残りの安全の決まり
+          { echo '### 知らせるだけの指摘（止めません）'; echo '```'; xargs -0 ruff check --exit-zero --output-format concise --select S --ignore S101 < "$RUNNER_TEMP/py.txt" | head -50; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          # 止める：二重定義・exec/eval・pickle・弱い暗号・証明書の確認なし・危ない YAML・シェル経由の実行・SQL の文字列つなぎ・エスケープなしの画面
+          xargs -0 ruff check --select F811,S102,S301,S307,S324,S501,S502,S503,S505,S506,S602,S605,S608,S701 < "$RUNNER_TEMP/py.txt"

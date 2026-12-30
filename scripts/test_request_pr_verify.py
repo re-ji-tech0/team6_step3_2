@@ -33,7 +33,10 @@ def call(monkeypatch, capsys):
             if args[:3] == ["git", "rev-parse", "--is-inside-work-tree"]:
                 return "true\n" if repos is None or os.path.normpath(cwd) in repos else ""
             asked.append((args, cwd))
-            return local + "\n" if args[0] == "git" else ("" if pr is False else json.dumps(info))
+            if args[0] == "git":
+                return local + "\n"
+            wanted = args[args.index("--json") + 1].split(",")  # 本物の gh と同じく、頼まれた項目だけを返す
+            return "" if pr is False else json.dumps({k: info[k] for k in wanted})
 
         monkeypatch.setattr(hook, "run", fake_run)
         data = {"cwd": "/repo", "tool_input": {"command": command}, "tool_response": {"stdout": output, "stderr": stderr}}
@@ -74,6 +77,10 @@ def test_ready(call):
 def test_push_and_create_in_one_command(call):
     msg, _ = call("git push -u origin feat 2>&1 | tail -3 && gh pr create --fill", URL)
     assert msg.count("PR 7番") == 1
+
+
+def test_create_after_push_with_nothing_to_send(call):  # push の「送るものが無い」を、PR の作成の失敗と取り違えない
+    assert "PR 7番" in call("git push; gh pr create --fill", "Everything up-to-date\n" + URL)[0]
 
 
 def test_old_verdict_does_not_count(call):  # 前のコミットの合格は使わない
@@ -135,7 +142,7 @@ def test_create_forms(call, command):
 
 
 @pytest.mark.parametrize("command", [
-    "if git push; then echo ok; fi", "timeout 60 git push", "timeout -k 5 60 git push", "GIT_TRACE=1 git push", "(git push)",
+    "git commit -m x\ngit push", "if git push; then echo ok; fi", "timeout 60 git push", "timeout -k 5 60 git push", "GIT_TRACE=1 git push", "(git push)",
     "git push 2>&1 | tail -3", "git push > log.txt", "git push &> log.txt", "git status; git push", "git push origin feat --tags",
 ])
 def test_push_forms(call, command):
@@ -264,6 +271,16 @@ def test_run_gives_up_when_slow(monkeypatch, tmp_path):
 
     monkeypatch.setattr(hook.subprocess, "run", slow)
     assert hook.run(["gh"], str(tmp_path)) == "" and limits == [10]
+
+
+@pytest.mark.parametrize("command", [
+    "git push 'x", 'git push "x', "git push $(x", "git push `x", "git push <<EOF\nx", "git push @'\nx", "git push (x", "git push \\",
+])
+def test_unclosed_input_ends(tmp_path, command):  # 終わらなくなると、作業が止まる
+    data = json.dumps({"cwd": str(tmp_path), "tool_input": {"command": command}, "tool_response": {}})
+    r = subprocess.run([sys.executable, hook.__file__], input=data, capture_output=True, text=True, encoding="utf-8",
+                       timeout=10, env={**os.environ, "PYTHONUTF8": "1", "GIT_CEILING_DIRECTORIES": str(tmp_path.parent)})
+    assert (r.returncode, r.stdout, r.stderr) == (0, "", "")
 
 
 def test_registered():

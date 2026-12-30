@@ -666,8 +666,10 @@ section{display:none}section.on{display:block}
 <ul>
 <li>点検 C-10・リリース前チェック R-01 の確かめ方と基準を、この検査に合わせた。手順書 01 に、Dependabot の知らせと、直す PR の自動作成をオンにするコマンドを足した</li>
 <li>点検 C-04・C-11、リリース前チェック R-03・R-04 を、「秘密とコードの検査」に合わせた。C-11 は「該当時」から「必須」に変えた</li>
-<li>PR レビュー規定 §3-4 と <code>.github/labeler.yml</code>：抜けていた 4 本のフック（<code>guard-production.py</code> など）と <code>.claude/production-hosts.txt</code> だけを変えた PR にも、<code>needs-human</code> が付くようにした。ラベルの検査は、マージ先のブランチの <code>labeler.yml</code> を使う（一覧から行を消す PR にもラベルが付く）</li>
+<li>PR レビュー規定 §3-4 と <code>.github/labeler.yml</code>：抜けていた 4 本のフック（<code>guard-production.py</code> など）と <code>.claude/production-hosts.txt</code> だけを変えた PR にも、<code>needs-human</code> が付くようにした。ラベルの検査は、マージ先のブランチの <code>labeler.yml</code> を使う（一覧から行を消す PR にもラベルが付く）。対象のファイルの名前を変える PR と、マージ先のブランチを後から変えた PR も調べる</li>
 <li>開発フロー §10・PR レビュー規定 §2-1・<code>rijicho.md</code>：自動検査が失敗したまま・止まったまま、または動くはずなのに動いていないときは、PM の判断でも進めないと決めた</li>
+<li>PR レビュー規定 §3-4・§5：自分でマージしてよい例外から <code>.github/workflows/dashboard-*.yml</code> を外し、ワークフローの変更はすべて <code>needs-human</code> にした。中身の権限を機械で見分ける検査に、直すたびに別の抜け道が見つかったため。その検査（「dashboard-*.yml の権限」）も消した</li>
+<li>PR 本文の検査：本文に書いた文字で、検査の結果を「不足なし」に書き換えられないようにした。箇条書きの記号や空白の数が型と違っても、未チェックの項目と、空欄の「文書の ID」を見つける</li>
 </ul>
 <h3>取り込むときに直すところ</h3>
 <ul>
@@ -4019,7 +4021,7 @@ section{display:none}section.on{display:block}
 </li>
 </ul>
 <h2>3. 人に回す条件（Claude は承認しない → <code>needs-human</code>）</h2>
-<p>次のどれか1つでも当てはまれば、承認せずに <code>needs-human</code> を付け、理由をコメントに書く。</p>
+<p>次のどれか1つでも当てはまれば、承認せずに <code>needs-human</code> を付け、理由をコメントに書く。ファイルの名前を変える PR は、変える前の名前でも見る。</p>
 <ol>
 <li><strong>5文書を変えている</strong>: <code>02_プロジェクト/*/</code> の 要求定義書・要件定義書・基本設計書・詳細設計書・4 つのテスト仕様書・テスト計画（<code>.github/labeler.yml</code> の §3-1）。</li>
 <li><strong>5文書を変える必要があるのに変えていない</strong>: 実装が仕様と食い違う、仕様に書かれていない動きを足している。</li>
@@ -4032,12 +4034,7 @@ section{display:none}section.on{display:block}
 <li>部品の検査の動かし方と除外の一覧：<code>scripts/run-sca.py</code>・<code>.github/sca-ignore.txt</code></li>
 <li>秘密の検査の決まりと除外の一覧：<code>.gitleaks.toml</code>・<code>.gitleaksignore</code></li>
 <li>定期実行の指示：<code>scripts/scheduled/</code>・<code>01_ナレッジ/weekly-digest-prompt.md</code>（ルーチンが main のものを毎回読む）</li>
-<li><code>.github/workflows/</code>。ただし <code>dashboard-*.yml</code> は除く。除いたものでも、次のどれかがあれば対象にする<ul>
-<li><code>permissions</code> に <code>write</code>（<code>write-all</code> を含む）がある、または <code>permissions</code> の指定がないジョブがある</li>
-<li><code>pull_request_target</code> を使う</li>
-<li><code>secrets.GITHUB_TOKEN</code> 以外のシークレットを参照する（<code>secrets: inherit</code> を含む）</li>
-</ul>
-</li>
+<li>自動検査の設定：<code>.github/workflows/</code></li>
 </ul>
 </li>
 <li><strong>秘匿情報の疑い</strong>: <code>.env</code>、キー・パスワードらしき文字列。</li>
@@ -4074,7 +4071,7 @@ section{display:none}section.on{display:block}
 <h2>5. 自分でマージしてよい範囲</h2>
 <p><code>main</code> は PR 経由でしか変えられない。Org の Team members の人は承認を免除される設定になっている。ただし §3 に当たるものは、他のメンバーの承認を待つ。自分でマージしてよいのは、開発に影響しない作業だけ。</p>
 <ul>
-<li>してよい: ダッシュボード、<code>.github/workflows/dashboard-*.yml</code>（<code>permissions</code> は読み取りのみで、<code>secrets.GITHUB_TOKEN</code> 以外のシークレットを使わない。上の §3-4 の条件に当たらないもの）、<code>01_ナレッジ/</code>（<code>weekly-digest-prompt.md</code> を除く）、5文書以外の資料</li>
+<li>してよい: ダッシュボード（<code>.github/workflows/</code> を変えるものは除く）、<code>01_ナレッジ/</code>（<code>weekly-digest-prompt.md</code> を除く）、5文書以外の資料</li>
 <li>してはいけない: 3. に当てはまるもの全部（必ず他のメンバーの承認を待つ）</li>
 </ul>
 <h2>6. ラベル</h2>
